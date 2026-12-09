@@ -55,7 +55,12 @@ def profile(user_ref: str, request: Request, page: int = 1, db: Session = Depend
     stmt = select(Activity).where(Activity.user_id == u.id,
                                   or_(Activity.action.is_(None), Activity.action.not_in(HIDDEN_ACTIONS)))
     acts = Page(db, stmt.order_by(Activity.created_at.desc()), page, 50)
-    return render(request, "users/profile.html", {**_ctx(request, db, u, me, "profile"), "page": acts})
+    # Legacy wording "Casted a vote for <contestant> in <pageant> pageant." needs each Vote row's contestant/pageant.
+    vote_ids = [a.resource_id for a in acts.items if a.resource_type == "Vote"]
+    votes = {v.id: v for v in db.scalars(
+        select(Vote).where(Vote.id.in_(vote_ids))
+        .options(selectinload(Vote.contestant).selectinload(Contestant.pageant), selectinload(Vote.user)))} if vote_ids else {}
+    return render(request, "users/profile.html", {**_ctx(request, db, u, me, "profile"), "page": acts, "votes": votes})
 
 
 @router.get("/users/{user_ref}/pageants")

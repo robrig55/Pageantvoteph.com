@@ -81,14 +81,22 @@
 
 {% macro status_badge(s) %}<span class="badge {{ {'completed':'badge-green','failed':'badge-red','canceled':'badge-red','pending':'badge-amber','processing':'badge-blue','approved':'badge-blue','rejected':'badge-red'}.get(s.value, 'badge-gray') }}">{{ s.value|title }}</span>{% endmacro %}
 
-{% macro activity_row(a) %}
+{% macro activity_row(a, votes=None) %}
 <tr>
   <td class="whitespace-nowrap text-xs text-muted">{{ a.created_at|dt }}</td>
   <td>{% if a.user %}<a class="font-medium hover:underline" href="/users/{{ a.user_id }}">{{ a.user.name }}</a>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+  {% set v = votes.get(a.resource_id) if votes and a.resource_type == "Vote" else None %}
+  {% if v and v.contestant and v.contestant.pageant %}{% set c = v.contestant %}
+  <td class="text-ink-soft">{{ "Added" if v.added_by_id or (not v.bought and v.quantity > 1 and v.user and v.user.is_staff) else "Casted" }}
+    {{ "{:,} votes".format(v.quantity) if v.quantity > 1 else "a vote" }} for
+    <a class="font-medium text-ink hover:underline" href="/pageants/{{ c.pageant_id }}/contestants/{{ c.id }}">{{ c.name }}</a> in
+    <a class="font-medium text-ink hover:underline" href="/pageants/{{ c.pageant_id }}">{{ c.pageant.name }}</a> pageant.</td>
+  {% else %}
   <td><span class="badge badge-gold">{{ a.action or ("voted" if a.resource_type == "Vote" else "created") }}</span>
     <span class="ml-1 text-ink-soft">{{ a.resource_type }} #{{ a.resource_id }}</span>
     {% if a.new_val %}<div class="mt-1 text-xs text-muted">{% for k, v in a.new_val.items() %}{{ k }}: {% if a.old_val and k in a.old_val %}<s>{{ a.old_val[k] }}</s> → {% endif %}{{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</div>{% endif %}
   </td>
+  {% endif %}
 </tr>
 {% endmacro %}
 
