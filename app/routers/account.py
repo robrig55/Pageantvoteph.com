@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session, selectinload
 from ..config import settings
 from ..constants import WITHDRAWAL_MINIMUM
 from ..db import get_db
-from ..models import (Activity, Bonus, Contestant, Gender, Note, Pageant, PageantStatus, Role, User, UserPremium, Vote,
-                      Withdrawal, WithdrawalStatus)
+from ..models import (Activity, Bonus, Contestant, Gender, Note, Pageant, PageantStatus, Role, Transaction, User,
+                      UserPremium, Vote, Withdrawal, WithdrawalStatus)
 from ..security import require_user
 from ..services import mail, store, wallet
 from ..services import pageants as pg
@@ -60,7 +60,38 @@ def profile(user_ref: str, request: Request, page: int = 1, db: Session = Depend
     votes = {v.id: v for v in db.scalars(
         select(Vote).where(Vote.id.in_(vote_ids))
         .options(selectinload(Vote.contestant).selectinload(Contestant.pageant), selectinload(Vote.user)))} if vote_ids else {}
-    return render(request, "users/profile.html", {**_ctx(request, db, u, me, "profile"), "page": acts, "votes": votes})
+    return render(request, "users/profile.html", {**_ctx(request, db, u, me, "profile"), "page": acts, "votes": votes,
+                                                  "txs": _tx_lines(db, acts.items)})
+
+
+TX_VERBS = {"completed": "Completed", "failed": "Failed", "canceled": "Canceled"}
+
+
+def _tx_lines(db: Session, acts: list[Activity]) -> dict[int, tuple[Transaction, str]]:
+    """Payment rows read "Initiated/Completed 10 votes for <contestant> in <pageant>." (user, 2026-12-09).
+    Keyed by activity id. A checkout's first row (action None) reads "Initiated" when a later completed/canceled row
+    exists for it; otherwise (legacy imports only have that one row) it follows the transaction's current status."""
+    ids = {a.resource_id for a in acts if a.resource_type == "Transaction"}
+    if not ids:
+        return {}
+    txs = {t.id: t for t in db.scalars(select(Transaction).where(Transaction.id.in_(ids)).options(
+        selectinload(Transaction.package), selectinload(Transaction.pageant), selectinload(Transaction.contestant)))}
+    settled = set(db.scalars(select(Activity.resource_id).where(
+        Activity.resource_type == "Transaction", Activity.resource_id.in_(ids),
+        Activity.action.in_(list(TX_VERBS)))))
+    out = {}
+    for a in acts:
+        t = txs.get(a.resource_id) if a.resource_type == "Transaction" else None
+        if not t or not t.pageant:
+            continue
+        if a.action:
+            verb = TX_VERBS.get(a.action, a.action.capitalize())
+        elif t.id in settled:
+            verb = "Initiated"
+        else:
+            verb = TX_VERBS.get(t.status.value, "Initiated")
+        out[a.id] = (t, verb)
+    return out
 
 
 @router.get("/users/{user_ref}/pageants")

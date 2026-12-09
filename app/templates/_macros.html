@@ -2,12 +2,14 @@
 {% if page.pages > 1 %}
 <nav class="mt-8 flex flex-wrap items-center justify-center gap-1 text-sm" aria-label="Pagination"
      {% if target %}hx-target="{{ target }}" hx-select="{{ target }}" hx-swap="outerHTML show:top"{% endif %}>
-  {% if page.page > 1 %}<a class="btn btn-ghost btn-sm" href="{{ page.url(request, page.page - 1) }}">← Prev</a>{% endif %}
+  {% if page.page > 1 %}<a class="btn btn-ghost btn-sm" href="{{ page.url(request, 1) }}" aria-label="First page">« First</a>
+  <a class="btn btn-ghost btn-sm" href="{{ page.url(request, page.page - 1) }}">← Prev</a>{% endif %}
   {% for n in page.window %}
     {% if n == page.page %}<span class="grid size-8 place-items-center rounded-full bg-ink text-white text-xs font-semibold">{{ n }}</span>
     {% else %}<a class="grid size-8 place-items-center rounded-full text-xs font-medium hover:bg-white hover:ring-1 hover:ring-line" href="{{ page.url(request, n) }}">{{ n }}</a>{% endif %}
   {% endfor %}
-  {% if page.page < page.pages %}<a class="btn btn-ghost btn-sm" href="{{ page.url(request, page.page + 1) }}">Next →</a>{% endif %}
+  {% if page.page < page.pages %}<a class="btn btn-ghost btn-sm" href="{{ page.url(request, page.page + 1) }}">Next →</a>
+  <a class="btn btn-ghost btn-sm" href="{{ page.url(request, page.pages) }}" aria-label="Last page">Last »</a>{% endif %}
 </nav>
 <p class="mt-2 text-center text-xs text-muted">{{ "{:,}".format(page.total) }} total</p>
 {% endif %}
@@ -81,7 +83,7 @@
 
 {% macro status_badge(s) %}<span class="badge {{ {'completed':'badge-green','failed':'badge-red','canceled':'badge-red','pending':'badge-amber','processing':'badge-blue','approved':'badge-blue','rejected':'badge-red'}.get(s.value, 'badge-gray') }}">{{ s.value|title }}</span>{% endmacro %}
 
-{% macro activity_row(a, votes=None) %}
+{% macro activity_row(a, votes=None, txs=None) %}
 <tr>
   <td class="whitespace-nowrap text-xs text-muted">{{ a.created_at|dt }}</td>
   <td>{% if a.user %}<a class="font-medium hover:underline" href="/users/{{ a.user_id }}">{{ a.user.name }}</a>{% else %}<span class="text-muted">—</span>{% endif %}</td>
@@ -91,6 +93,17 @@
     {{ "{:,} votes".format(v.quantity) if v.quantity > 1 else "a vote" }} for
     <a class="font-medium text-ink hover:underline" href="/pageants/{{ c.pageant_id }}/contestants/{{ c.id }}">{{ c.name }}</a> in
     <a class="font-medium text-ink hover:underline" href="/pageants/{{ c.pageant_id }}">{{ c.pageant.name }}</a> pageant.</td>
+  {% elif txs and a.id in txs and txs[a.id][0].kind.value == "premium" %}{% set t, verb = txs[a.id] %}
+  {# user, 2026-12-09: "Complete Premium Membership in <pageant> Trans ID: <txn>" #}
+  <td class="text-ink-soft">{{ "Complete" if verb == "Completed" else verb }} Premium Membership in
+    <a class="font-medium text-ink hover:underline" href="/pageants/{{ t.pageant_id }}">{{ t.pageant.name }}</a>
+    {% if t.txn_id %}<span class="ml-1 text-xs text-muted">Trans ID: <span class="font-mono">{{ t.txn_id }}</span></span>{% endif %}</td>
+  {% elif txs and a.id in txs %}{% set t, verb = txs[a.id] %}
+  {# user, 2026-12-09: "Initiated 10 votes for <contestant> in <pageant>." / "Completed 10 votes for ..." #}
+  <td class="text-ink-soft">{{ verb }} {{ "{:,} votes".format(t.quantity) if t.quantity != 1 else "1 vote" }} for
+    {% if t.contestant %}<a class="font-medium text-ink hover:underline" href="/pageants/{{ t.pageant_id }}/contestants/{{ t.contestant_id }}">{{ t.contestant.name }}</a> in {% endif %}
+    <a class="font-medium text-ink hover:underline" href="/pageants/{{ t.pageant_id }}">{{ t.pageant.name }}</a>.
+    {% if t.txn_id %}<div class="mt-1 font-mono text-xs text-muted">TXN: {{ t.txn_id }}</div>{% endif %}</td>
   {% else %}
   <td><span class="badge badge-gold">{{ a.action or ("voted" if a.resource_type == "Vote" else "created") }}</span>
     <span class="ml-1 text-ink-soft">{{ a.resource_type }} #{{ a.resource_id }}</span>

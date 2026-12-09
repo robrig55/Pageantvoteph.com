@@ -429,8 +429,12 @@ def premiums(request: Request, page: int = 1, q: str = "", db: Session = Depends
                                        selectinload(UserPremium.assigned_by), selectinload(UserPremium.transaction))
     stmt = stmt.where(UserPremium.transaction_id.is_(None) if free else UserPremium.transaction_id.is_not(None))
     if q:
-        stmt = stmt.join(User, User.id == UserPremium.user_id).join(Pageant, Pageant.id == UserPremium.pageant_id).where(
-            or_(User.first_name.ilike(f"%{q}%"), User.last_name.ilike(f"%{q}%"), Pageant.name.ilike(f"%{q}%")))
+        like = f"%{q.strip()}%"
+        stmt = (stmt.join(User, User.id == UserPremium.user_id).join(Pageant, Pageant.id == UserPremium.pageant_id)
+                .outerjoin(Transaction, Transaction.id == UserPremium.transaction_id)
+                .where(or_(User.first_name.ilike(like), User.last_name.ilike(like), User.email.ilike(like),
+                           Pageant.name.ilike(like), Transaction.reference.ilike(like), Transaction.txn_id.ilike(like),
+                           Transaction.gateway_payment_id.ilike(like), cast(UserPremium.txn_ids, String).ilike(like))))
     return render(request, "admin/premiums.html", {"page": Page(db, stmt.order_by(UserPremium.created_at.desc()), page, 50),
                                                    "q": q, "free": free, "today": date.today()})
 

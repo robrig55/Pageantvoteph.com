@@ -36,9 +36,10 @@
     </table></div>
     {% if page.pages > 1 %}
     <nav class="vr-pager" aria-label="Pagination" hx-target="#list" hx-select="#list" hx-swap="outerHTML show:top">
-      {% if page.page > 1 %}<a href="{{ page.url(request, page.page - 1) }}">&lsaquo; Prev</a>{% else %}<span class="is-off">&lsaquo; Prev</span>{% endif %}
+      {% if page.page > 1 %}<a href="{{ page.url(request, 1) }}">&laquo; First</a><a href="{{ page.url(request, page.page - 1) }}">&lsaquo; Prev</a>{% else %}<span class="is-off">&laquo; First</span><span class="is-off">&lsaquo; Prev</span>{% endif %}
       <span class="is-current">{{ page.page }} / {{ page.pages }}</span>
       {% if page.page < page.pages %}<a href="{{ page.url(request, page.page + 1) }}">Next &rsaquo;</a>{% else %}<span class="is-off">Next &rsaquo;</span>{% endif %}
+      {% if page.page < page.pages %}<a href="{{ page.url(request, page.pages) }}">Last &raquo;</a>{% else %}<span class="is-off">Last &raquo;</span>{% endif %}
     </nav>
     {% endif %}
     {% for r in page.items %}{{ receipt_dialog(r, request) }}{% endfor %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
-{% block og %}<meta property="og:title" content="{{ content.title }}">{% if content.description %}<meta property="og:description" content="{{ content.description }}">{% endif %}<meta property="og:image" content="{{ settings.base_url }}{{ img(content.image, 'cropped', '/static/img/og-intl.jpg') }}">{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}">{% if content.description %}<meta property="og:description" content="{{ content.description }}">{% endif %}<meta property="og:image" content="{{ settings.base_url }}{{ img(content.image, 'cropped', '/static/img/og-pageantvote.jpg') }}">{% endblock %}
 {% block content %}
 <div class="container-narrow py-12">
   <p class="eyebrow">{{ settings.app_name }}</p>

@@ -4,7 +4,7 @@
    Facts to keep in sync with the code: 1 free vote a day per pageant (5 for premium, reset at the pageant's
    local midnight; male & female pageants count each side separately), boosts close 3 minutes before voting ends. #}
 {% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
-{% block og %}<meta property="og:title" content="{{ content.title }}"><meta property="og:description" content="Answers about voting, vote boosts, payments and running a pageant on {{ settings.app_name }}."><meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}"><meta property="og:description" content="Answers about voting, vote boosts, payments and running a pageant on {{ settings.app_name }}."><meta property="og:image" content="{{ settings.base_url }}/static/img/og-pageantvote.jpg">{% endblock %}
 {% block content %}
 {% set contact %}<a href="/info/contact-us">contact us</a>{% endset %}
 <div class="pv-contact pv-faq">

@@ -68,7 +68,7 @@
 
 {% if owner %}
 <div class="border-b border-line bg-white">
-  <div class="container-x flex flex-wrap items-center gap-2 py-3">
+  <div class="container-x flex flex-wrap items-center justify-center gap-2 py-3">
     {# Manage buttons centered between two equal flex-1 sides; Publish/Unpublish/Delete on the far right (user, 2026-12-09) #}
     <div class="hidden flex-1 lg:block"></div>
     <div class="flex flex-wrap items-center justify-center gap-2">
@@ -93,7 +93,7 @@
       {% endif %}
     </span>
   </div>
-  <div class="container-x flex flex-wrap gap-1.5 pb-3">
+  <div class="container-x flex flex-wrap justify-center gap-1.5 pb-3">
     <span class="badge badge-gray">{{ p.voting_currency }}</span>
     <span class="badge badge-gray">{{ pg.category_label(p) }}</span>
     <span class="badge {{ 'badge-gray' if p.show_votes else 'badge-amber' }}">Votes {{ "visible" if p.show_votes else "hidden" }}</span>

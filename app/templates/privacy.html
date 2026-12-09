@@ -2,7 +2,7 @@
 {# Privacy Policy (/info/privacy-policy): vantle.com/info/privacy-policy layout in PageantVote ink and gold.
    Text comes from the "privacy-policy" content row; services/legal.py splits it into one card per <h2>. #}
 {% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
-{% block og %}<meta property="og:title" content="{{ content.title }}">{% if content.description %}<meta property="og:description" content="{{ content.description }}">{% endif %}<meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}">{% if content.description %}<meta property="og:description" content="{{ content.description }}">{% endif %}<meta property="og:image" content="{{ settings.base_url }}/static/img/og-pageantvote.jpg">{% endblock %}
 {% block content %}
 <div class="pv-legal">
   <section class="pvl-hero">

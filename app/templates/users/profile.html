@@ -62,7 +62,7 @@
   <div class="min-w-0" id="tab-body">
     {% if tab in ("profile", "history") %}
       {% if page.items %}
-      <div class="card overflow-x-auto"><table class="table"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>{% for a in page.items %}{{ activity_row(a, votes) }}{% endfor %}</tbody></table></div>
+      <div class="card overflow-x-auto"><table class="table"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>{% for a in page.items %}{{ activity_row(a, votes, txs) }}{% endfor %}</tbody></table></div>
       {{ pagination(page, request, "#tab-body") }}
       {% else %}{{ empty("No activity yet.") }}{% endif %}
 

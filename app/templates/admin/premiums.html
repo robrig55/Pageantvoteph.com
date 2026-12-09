@@ -6,7 +6,7 @@
   <h1 class="text-3xl font-semibold">Premium memberships</h1>
   <div class="flex flex-wrap items-center gap-2">
     <nav class="tabs"><a href="/premiums" class="tab {{ 'tab-active' if not free }}">Paid</a><a href="/free-premiums" class="tab {{ 'tab-active' if free }}">Free</a></nav>
-    {% with placeholder="Search user or pageant", include=None %}{% include "admin/_search.html" %}{% endwith %}
+    {% with placeholder="Search user, pageant or transaction", include=None %}{% include "admin/_search.html" %}{% endwith %}
   </div>
 </div>
 <div id="list" class="mt-6">

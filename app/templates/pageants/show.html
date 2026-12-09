@@ -3,7 +3,7 @@
 {% block title %}{{ p.name }} · {{ settings.app_name }}{% endblock %}
 {% block og %}
 <meta property="og:title" content="{{ p.name }}"><meta property="og:description" content="{{ p.description or '' }}">
-<meta property="og:image" content="{{ settings.base_url }}{{ img(p.thumb_image, 'cropped', '/static/img/og-intl.jpg') }}">
+<meta property="og:image" content="{{ settings.base_url }}{{ img(p.thumb_image, 'cropped', '/static/img/og-pageantvote.jpg') }}">
 {% endblock %}
 {% block footer_clock %}{{ footer_clock(p) }}{% endblock %}
 {% block content %}
