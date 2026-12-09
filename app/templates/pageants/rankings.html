@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import contestant_img, empty %}
+{% block title %}Rankings · {{ p.name }}{% endblock %}
+{% block content %}
+{% include "pageants/_hero.html" %}
+{% set owner = pg.is_owner_or_staff(p, user) %}
+<div class="container-x py-10" id="rankings">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div><p class="eyebrow">Leaderboard</p><h2 class="section-title mt-1">Rankings</h2></div>
+    {% if p.category.value == "male_and_female" %}
+    <nav class="tabs" hx-target="#rankings" hx-select="#rankings" hx-swap="outerHTML" hx-push-url="true">
+      <a href="?" class="tab {{ 'tab-active' if not gender }}">All</a><a href="?gender=female" class="tab {{ 'tab-active' if gender == 'female' }}">Female</a><a href="?gender=male" class="tab {{ 'tab-active' if gender == 'male' }}">Male</a>
+    </nav>
+    {% endif %}
+  </div>
+  <div class="mt-8 grid gap-8 {{ 'xl:grid-cols-2' if groups|length > 1 }}">
+    {% for label, ranks in groups %}
+    <section>
+      {% if label %}<h3 class="mb-4 text-xl font-semibold">{{ label }}</h3>{% endif %}
+      {% if ranks %}
+      <ol class="card divide-y divide-line overflow-hidden">
+        {% set pos = namespace(n=1) %}
+        {% for votes, cs in ranks %}
+          {% for c in cs %}
+          <li>
+            <a href="/pageants/{{ p.id }}/contestants/{{ c.id }}" class="flex items-center gap-4 px-4 py-3 transition hover:bg-gold-50/50 sm:px-5">
+              <span class="w-8 shrink-0 text-center font-display text-2xl font-semibold {{ 'text-gold-500' if pos.n == 1 else ('text-stone-400' if pos.n == 2 else ('text-amber-700' if pos.n == 3 else 'text-muted')) }}">{{ pos.n }}</span>
+              <img src="{{ contestant_img(c, 'small') }}" alt="" class="size-14 shrink-0 rounded-xl object-cover {{ 'ring-2 ring-gold-400' if pos.n == 1 }}">
+              <span class="min-w-0 grow"><span class="block truncate font-semibold">{{ c.name }}</span>{% if c.number is not none %}<span class="text-xs text-muted">#{{ c.number }}{% if c.description %} · {{ c.description }}{% endif %}</span>{% endif %}</span>
+              {% if p.show_votes or owner %}<span class="shrink-0 text-right"><span class="block font-semibold tabular-nums">{{ "{:,}".format(votes) }}</span><span class="text-xs text-muted">votes</span></span>{% endif %}
+            </a>
+          </li>
+          {% endfor %}
+          {% set pos.n = pos.n + 1 %}
+        {% endfor %}
+      </ol>
+      {% else %}
+      {{ empty("No votes yet.") }}
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

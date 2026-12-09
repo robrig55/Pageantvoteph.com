@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{# FAQ (/info/faq): vantle.com/info/faq layout in PageantVote ink and gold. Reuses the Contact Us hero (.pv-contact).
+   Questions live here (not in the content editor); title and enabled flag come from the "faq" content row.
+   Facts to keep in sync with the code: 1 free vote a day per pageant (5 for premium, reset at the pageant's
+   local midnight; male & female pageants count each side separately), boosts close 3 minutes before voting ends. #}
+{% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}"><meta property="og:description" content="Answers about voting, vote boosts, payments and running a pageant on {{ settings.app_name }}."><meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">{% endblock %}
+{% block content %}
+{% set contact %}<a href="/info/contact-us">contact us</a>{% endset %}
+<div class="pv-contact pv-faq">
+  <section class="pvc-hero">
+    <div class="pvc-wrap">
+      <p class="pvc-eyebrow">Help centre</p>
+      <h1>{{ content.title }}</h1>
+      <p class="pvc-lead">Quick answers about voting, vote boosts, payments and running a pageant on {{ settings.app_name }}. Can’t find what you need? <a href="/info/contact-us">Contact us</a>.</p>
+      {% if not content.enabled %}<p class="mx-auto mt-5 w-fit rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">This page is disabled. Only staff can see it.</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="pvc-wrap pvf-body">
+    <nav class="pvf-toc" aria-label="FAQ topics">
+      <a href="#voting" hx-boost="false">Voting</a>
+      <a href="#boosts" hx-boost="false">Boosts &amp; premium</a>
+      <a href="#payments" hx-boost="false">Payments</a>
+      <a href="#organizers" hx-boost="false">Organizers</a>
+      <a href="#account" hx-boost="false">Account &amp; privacy</a>
+    </nav>
+
+    <div class="pvf-group" id="voting">
+      <h2>Voting</h2>
+      <details><summary>How do I vote?</summary>
+        <p>Open a pageant, choose your contestant and press <strong>Vote</strong>. You’ll be asked to log in first if you haven’t already. Our <a href="/info/how-to-vote">How to Vote</a> page has a short video walkthrough.</p></details>
+      <details><summary>Why can’t I vote?</summary>
+        <p>The most common reasons are:</p>
+        <ul>
+          <li><strong>You’re not logged in.</strong> Press <strong>Log in</strong> at the top of the page.</li>
+          <li><strong>You’ve already used today’s vote</strong> for this pageant. Come back tomorrow, go premium, or buy a boost.</li>
+          <li><strong>Voting hasn’t opened yet, or has closed.</strong> The countdown on the pageant page shows when voting ends.</li>
+          <li><strong>The pageant only counts paid votes.</strong> Some organizers turn off free votes; boosts and premium still work.</li>
+        </ul>
+        <p>If none of these apply, {{ contact }} with the pageant and contestant name.</p></details>
+      <details><summary>How many times can I vote?</summary>
+        <p>You get one free vote a day per pageant, or five a day with <a href="/info/premium-membership">Premium</a>. In pageants with both male and female contestants, each side has its own daily vote. You can also add votes any time with a boost.</p></details>
+      <details><summary>When does my daily vote reset?</summary>
+        <p>At midnight in the pageant’s own time zone, not yours. The clock on the pageant page shows the pageant’s local time.</p></details>
+      <details><summary>How do I log in?</summary>
+        <p>Press <strong>Log in</strong> and continue with your email address and a password, or with Google or Facebook where shown. Using the same option each time keeps your votes and purchases on one account.</p></details>
+      <details><summary>Why am I asked to tick “I’m not a robot”?</summary>
+        <p>When the same internet connection votes again within a few hours we ask for a quick check. It keeps the counts fair and stops automated voting.</p></details>
+    </div>
+
+    <div class="pvf-group" id="boosts">
+      <h2>Boosts &amp; premium</h2>
+      <details><summary>What is a vote boost?</summary>
+        <p>A boost is a one-time package of extra votes for one contestant. Open the contestant’s page and press <strong>⚡ Boost</strong> to see the packages for that pageant. Packages and prices are set per pageant, and the total, including any processing fee, is shown before you pay.</p></details>
+      <details><summary>What is Premium?</summary>
+        <p>Premium gives you five votes a day in one pageant for 30 days, instead of one. You can give all five to one contestant or share them out. See <a href="/info/premium-membership">Premium Membership</a> for details.</p></details>
+      <details><summary>Don’t leave it to the last minute</summary>
+        <p>Boosts close 3 minutes before voting ends, and some payments take a while to confirm. Buy boosts well before the deadline so your votes count.</p></details>
+      <details><summary>Can I get a refund?</summary>
+        <p>Boosts and Premium are non-refundable and non-transferable, as set out in our <a href="/info/terms-and-conditions">Terms &amp; Conditions</a>. If something went wrong with a purchase, {{ contact }} and we’ll look into it.</p></details>
+    </div>
+
+    <div class="pvf-group" id="payments">
+      <h2>Payments</h2>
+      <details><summary>How can I pay?</summary>
+        <p>The Boost window lists the payment methods available for that pageant. Depending on the pageant and your currency, these can include:</p>
+        <ul>
+          <li><strong>Debit or credit card</strong> through Stripe or PayPal. PayPal accepts cards directly, so you don’t need a PayPal account.</li>
+          <li><strong>GCash, Maya, BPI or BDO</strong> through PayMongo (Philippine peso).</li>
+          <li><strong>Mobile money, bank transfer and local payments</strong> through Tazapay.</li>
+          <li><strong>Direct deposit</strong> to our bank account, confirmed by our team.</li>
+        </ul></details>
+      <details><summary>PayPal doesn’t work in my country. What can I do?</summary>
+        <p>Pick another method in the Boost window, such as a card through Stripe or a local option through Tazapay. If none of them work for you, {{ contact }} and we’ll help you find a way to pay.</p></details>
+      <details><summary>Why was my payment declined?</summary>
+        <p>Declines usually come from your bank or the payment provider, for example because of card limits, international purchase settings or security checks. Check with your bank, then try again or use another method.</p></details>
+      <details><summary>I paid, but my votes don’t show. What should I do?</summary>
+        <p>Refresh the contestant page first. Card and e-wallet boosts appear as soon as the payment is confirmed; direct deposits are added once our team confirms them. If the votes still aren’t there, {{ contact }} with:</p>
+        <ul>
+          <li>a screenshot of your payment confirmation,</li>
+          <li>the email address you paid with, and</li>
+          <li>the pageant and contestant name.</li>
+        </ul></details>
+    </div>
+
+    <div class="pvf-group" id="organizers">
+      <h2>For organizers</h2>
+      <details><summary>How do I set up voting for my pageant?</summary>
+        <p>Press <strong>Set Up Voting</strong> at the top of any page and follow the steps to add your pageant, contestants and voting dates. If you’d like help, {{ contact }}.</p></details>
+      <details><summary>How many pageants can I create?</summary>
+        <p>There’s no limit.</p></details>
+      <details><summary>Why isn’t my pageant on the home page?</summary>
+        <p>Check that you’ve pressed <strong>Publish</strong> on your pageant. If it’s published, it may be further down the list: open <a href="/current">Pageants</a> to find it.</p></details>
+    </div>
+
+    <div class="pvf-group" id="account">
+      <h2>Account &amp; privacy</h2>
+      <details><summary>How do I delete my data?</summary>
+        <p>Follow the steps on our <a href="/info/data-deletion">Data Deletion</a> page. Read our <a href="/info/privacy-policy">Privacy Policy</a> to see how we use your information.</p></details>
+      <details><summary>How do I contact {{ settings.app_name }}?</summary>
+        <p>Use Messenger, Instagram, email (<a href="mailto:{{ settings.contact_email }}" hx-boost="false">{{ settings.contact_email }}</a>) or the message form on our <a href="/info/contact-us">Contact Us</a> page. Please send your message once; duplicates slow down our replies.</p></details>
+    </div>
+
+    <div class="pvf-help">
+      <div>
+        <h2>Still need help?</h2>
+        <p>A real person from our team usually replies within a few hours.</p>
+      </div>
+      <a href="/info/contact-us" class="pvc-submit">Contact us</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

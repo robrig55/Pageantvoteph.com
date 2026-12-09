@@ -1,0 +1,11 @@
+{# Toasts. Swapped out-of-band on every htmx response so in-place actions (votes, saves) still show their message. #}
+<div id="flashes" hx-swap-oob="true" class="pointer-events-none fixed inset-x-0 top-20 lg:top-24 z-50 flex flex-col items-center gap-2 px-4">
+  {% for level, msg in pop_flashes(request) %}
+  <div data-toast class="pointer-events-auto animate-fade-up flex w-full max-w-lg items-start gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-lift ring-1
+    {{ {'notice': 'ring-emerald-200 text-emerald-900', 'alert': 'ring-red-200 text-red-800', 'info': 'ring-sky-200 text-sky-900'}.get(level, 'ring-line') }}">
+    <span class="mt-1.5 size-2 shrink-0 rounded-full {{ {'notice': 'bg-emerald-500', 'alert': 'bg-red-500', 'info': 'bg-sky-500'}.get(level, 'bg-gold-500') }}"></span>
+    <span class="grow">{{ msg }}</span>
+    <button type="button" class="text-muted hover:text-ink" data-dismiss aria-label="Dismiss">✕</button>
+  </div>
+  {% endfor %}
+</div>

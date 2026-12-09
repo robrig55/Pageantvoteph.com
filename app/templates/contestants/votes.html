@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination, post_button, empty %}
+{% block title %}Votes · {{ c.name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <a href="/pageants/{{ p.id }}/contestants/{{ c.id }}" class="text-sm text-muted hover:text-ink">← {{ c.name }}</a>
+  <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
+    <div><p class="eyebrow">{{ p.name }}</p><h1 class="mt-1 text-3xl font-semibold">Vote details: {{ c.name }}</h1>
+      <p class="mt-1 text-sm text-muted">Displayed total {{ "{:,}".format(c.votes_value) }}{% if c.custom_votes_count is not none %} (custom count){% endif %}</p></div>
+    <input type="search" name="q" value="{{ q }}" placeholder="Search voter, email or IP" class="input w-72 rounded-full" autocomplete="off"
+           hx-get="{{ request.url.path }}" hx-trigger="input changed delay:300ms, search" hx-target="#votes" hx-select="#votes" hx-swap="outerHTML" hx-push-url="true">
+  </div>
+  <div id="votes" class="mt-8">
+    {% if page.items %}
+    <div class="card overflow-x-auto"><table class="table">
+      <thead><tr><th>Voter</th><th>Type</th><th class="!text-right">Votes</th><th>Transaction</th><th>IP / device</th><th>When</th><th></th></tr></thead>
+      <tbody>
+      {% for v in page.items %}
+      <tr>
+        <td>{% if v.user %}<a href="/users/{{ v.user_id }}" class="font-medium hover:underline">{{ v.user.name }}</a>{% if v.user.blocked %} <span class="badge badge-red">Blocked</span>{% endif %}{% elif v.transaction %}{{ v.transaction.email }}{% else %}<span class="text-muted">Guest</span>{% endif %}</td>
+        <td>{% if v.added_by_id %}<span class="badge badge-blue">Added by admin</span>{% elif v.bought %}<span class="badge badge-gold">{{ (v.transaction.payment_method|title) if v.transaction else "Boost" }}</span>{% else %}<span class="badge badge-gray">Free</span>{% endif %}</td>
+        <td class="text-right font-semibold tabular-nums">{{ "{:,}".format(v.quantity) }}</td>
+        <td class="text-xs">{% if v.transaction %}<span class="font-mono">{{ v.transaction.txn_id or v.transaction.reference }}</span><div class="text-muted">{{ v.transaction.price|money(v.transaction.currency) }}</div>{% endif %}</td>
+        <td class="text-xs">{{ v.ip_address or "" }}<div class="text-muted">{{ v.platform or "" }} {{ v.browser or "" }}</div></td>
+        <td class="whitespace-nowrap text-xs text-muted">{{ v.created_at|dt(p) }}</td>
+        <td>{{ post_button("/pageants/%d/contestants/%d/remove-vote"|format(p.id, c.id), "Remove", request, "btn btn-danger btn-sm", "Remove these %d votes?"|format(v.quantity), {"vote_id": v.id}) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {{ pagination(page, request, "#votes") }}
+    {% else %}{{ empty("No votes found.") }}{% endif %}
+  </div>
+</div>
+{% endblock %}

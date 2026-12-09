@@ -1,0 +1,71 @@
+{# Boost / premium checkout. Args: id, p, c (or None), packages, methods, title, promo. Posts to /checkout, which
+   redirects to the payment gateway, so the form is not boosted. #}
+{% from "_macros.html" import contestant_img %}
+<dialog id="{{ id }}" class="modal">
+  <form method="post" action="/checkout" hx-boost="false" data-checkout>
+    {{ csrf_field(request) }}
+    <input type="hidden" name="pageant_id" value="{{ p.id }}">
+    {% if c %}<input type="hidden" name="contestant_id" value="{{ c.id }}">{% endif %}
+    {# The currency the voter picked (app.js [data-cur-picker]); blank = the pageant's own. #}
+    <input type="hidden" name="currency" id="cur-{{ id }}" value="">
+    <div class="flex items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
+      <div class="flex min-w-0 items-center gap-3">
+        {% if c %}<img src="{{ contestant_img(c, 'small') }}" alt="" class="size-12 shrink-0 rounded-xl object-cover">{% endif %}
+        <div class="min-w-0">
+          <p class="truncate text-xs text-muted">{{ p.name }}</p>
+          <h3 class="font-sans text-base font-semibold leading-snug">{{ title }}{% if c %} for {{ c.name }}{% endif %}</h3>
+        </div>
+      </div>
+      <button type="button" class="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-stone-100" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="grid grid-cols-1 gap-6 p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div class="min-w-0">
+        {% if promo %}<p class="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700 ring-1 ring-red-200">{{ promo.multiplier|upper }} promo: every pack counts {{ promo.multiplier_value }}×</p>{% endif %}
+        <div class="mb-1.5 flex items-center justify-between gap-3">
+          <p class="label mb-0">Choose a package</p>
+          {% if fx_known(p.voting_currency) %}
+          {# Country / currency picker like vantle.com's: re-prices the packages; PayPal then charges in that currency. #}
+          <div class="cur-picker" data-cur-picker data-base="{{ p.voting_currency }}" data-input="#cur-{{ id }}"
+               data-flags="/static/img/flags/" data-data="{{ static('js/currency-data.js') }}"></div>
+          {% endif %}
+        </div>
+        <div class="grid grid-cols-3 gap-2 {{ 'sm:grid-cols-4' if packages|length > 3 }}">
+          {% for pkg in packages %}
+          <label class="pkg">
+            <input type="radio" name="package" value="{{ pkg.code }}" class="sr-only" {% if loop.last %}checked{% endif %}
+                   hx-get="/payment/methods" hx-include="#cur-{{ id }}" hx-vals='{"pageant_id": "{{ p.id }}", "package": "{{ pkg.code }}", "uid": "{{ id }}"}'
+                   hx-trigger="change" hx-target="#methods-{{ id }}" hx-swap="outerHTML">
+            {% if pkg.is_premium %}
+              <span class="block font-display text-xl font-semibold">{{ pkg.validity }} days</span><span class="block text-[11px] text-muted">Premium member</span>
+            {% else %}
+              <span class="block font-display text-xl font-semibold tabular-nums">{{ "{:,}".format(pg.promo_quantity(p, pkg.validity)) }}</span>
+              {% if promo %}<span class="block text-[11px] text-muted line-through">{{ "{:,}".format(pkg.validity) }}</span>{% endif %}
+              <span class="block text-[11px] uppercase tracking-wide text-muted">votes</span>
+            {% endif %}
+            <span class="mt-1 block text-xs font-semibold leading-tight text-gold-700 [overflow-wrap:anywhere]" data-price="{{ pkg.price }}"><span class="text-[10px] tracking-wide" data-cur>{{ p.voting_currency }}</span> <span class="tabular-nums" data-amt>{{ pkg.price|price }}</span></span>
+          </label>
+          {% endfor %}
+        </div>
+        <p class="hint mt-3" data-cur-note hidden></p>
+        <p class="hint mt-3">Fees differ by payment method; you'll see the total on the payment page.{% if packages and packages[0].is_premium %} Premium gives you 5 free votes a day in this pageant.{% endif %}</p>
+      </div>
+      <div class="min-w-0">
+        <p class="label">Pay with</p>
+        {% with uid=id %}{% include "_methods.html" %}{% endwith %}
+        {# Tazapay only: it needs the payer's legal name (as on their ID) and an email. app.js shows/hides this
+           block and toggles `required` when the method changes; the server checks again in POST /checkout. #}
+        <div class="mt-4 space-y-3 rounded-xl bg-stone-50 p-3 ring-1 ring-line" data-tazapay-fields hidden>
+          <p class="text-xs text-muted">Tazapay needs these details to verify your payment.</p>
+          <div><label class="label" for="payer-name-{{ id }}">Full name <span class="font-normal text-muted">(as written on your valid ID)</span></label>
+            <input class="input placeholder:text-center" id="payer-name-{{ id }}" type="text" name="payer_name" maxlength="120" autocomplete="name" placeholder="First and Last Name" value="{{ user.name if user and user.name else '' }}" disabled></div>
+          {% if not user or not user.email %}
+          <div><label class="label" for="email-{{ id }}">Email</label>
+            <input class="input placeholder:text-center" id="email-{{ id }}" type="email" name="email" autocomplete="email" placeholder="you@example.com" disabled></div>
+          {% endif %}
+        </div>
+        <button type="submit" class="btn btn-vote btn-lg mt-5 w-full" data-busy="Redirecting to payment…">Continue to payment</button>
+        <p class="mt-3 text-center text-[11px] text-muted">Payments are processed securely by our payment partners.</p>
+      </div>
+    </div>
+  </form>
+</dialog>

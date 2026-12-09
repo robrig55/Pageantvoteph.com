@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{# Direct Deposit, same as Vantle.com's window: order summary, Reference Number, Email Address (prefilled with the
+   account email but still editable), Proof of Transaction (click or drag an image, with a preview) and the notes.
+   Submitting shows "Request sent!" and emails the voter; an admin approves it under Transactions > Vote Requests. #}
+{% block title %}Direct Deposit · {{ settings.app_name }}{% endblock %}
+{% set back_url = '/pageants/%d/contestants/%d'|format(p.id, c.id) if c else '/pageants/%d'|format(p.id) %}
+{% block content %}
+<div class="container-narrow py-10">
+  <a href="{{ back_url }}" class="text-sm text-muted hover:text-ink">← Back</a>
+  <div class="card mt-4 overflow-hidden">
+    <div class="h-1.5 bg-gradient-to-r from-gold-300 to-gold-600"></div>
+    {% if sent %}
+    <div class="card-pad py-12 text-center" id="dd-done">
+      <div class="mx-auto grid size-20 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 shadow-lg">
+        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h1 class="mt-5 text-2xl font-semibold">Request sent!</h1>
+      <p class="mx-auto mt-2 max-w-md text-ink-soft">Your Direct Deposit for <b class="text-ink">{% if sent.vote_count %}{{ "{:,}".format(sent.vote_count) }} votes{% else %}{{ pkg.description or pkg.name }}{% endif %}</b> is now waiting for approval. It will be processed within <b class="text-ink">{{ hours }}</b>.</p>
+      <p class="mx-auto mt-2 max-w-md text-ink-soft">A confirmation email is on its way to <b class="break-words text-ink">{{ sent.email }}</b>.</p>
+      <a href="{{ back_url }}" class="btn btn-primary mt-8">Done</a>
+    </div>
+    {% else %}
+    <div class="card-pad">
+      <div class="flex items-center gap-4">
+        <div class="grid size-14 shrink-0 place-items-center rounded-2xl bg-gold-50 ring-1 ring-gold-200"><img src="/static/img/payment_bank.png" alt="" class="h-9"></div>
+        <div>
+          <h1 class="text-2xl font-semibold sm:text-3xl">Direct Deposit</h1>
+          <p class="text-sm text-muted">Send your payment, then share the reference number and receipt so we can add your votes.</p>
+        </div>
+      </div>
+
+      <div class="mt-6 rounded-2xl bg-paper px-5 py-4 text-sm ring-1 ring-line">
+        {% if c %}<div class="flex justify-between gap-3 py-0.5"><span class="text-muted">Contestant</span><b class="text-right font-semibold">{{ c.name }}</b></div>{% endif %}
+        <div class="flex justify-between gap-3 py-0.5"><span class="text-muted">Pageant</span><b class="text-right font-semibold">{{ p.name }}</b></div>
+        {% if votes %}<div class="flex justify-between gap-3 py-0.5"><span class="text-muted">Votes</span><b class="text-right font-semibold">{{ "{:,}".format(votes) }} votes</b></div>
+        {% else %}<div class="flex justify-between gap-3 py-0.5"><span class="text-muted">Package</span><b class="text-right font-semibold">{{ pkg.description or pkg.name }}</b></div>{% endif %}
+        <div class="mt-2 flex items-baseline justify-between gap-3 border-t border-dashed border-gold-200 pt-3">
+          <span class="font-semibold">Amount to deposit</span>
+          <b class="font-display text-2xl font-semibold tabular-nums text-gold-600">{{ p.voting_currency }} {{ pkg.price|price }}</b>
+        </div>
+      </div>
+
+      {% if instructions %}<div class="mt-5 whitespace-pre-line rounded-xl bg-sky-50 p-4 text-sm text-sky-900 ring-1 ring-sky-200">{{ instructions }}</div>{% endif %}
+
+      <form method="post" action="/payment/deposit" enctype="multipart/form-data" class="mt-6 grid gap-4" id="dd-form" novalidate>
+        {{ csrf_field(request) }}
+        <input type="hidden" name="pageant_id" value="{{ p.id }}"><input type="hidden" name="package" value="{{ pkg.code }}">
+        {% if c %}<input type="hidden" name="contestant_id" value="{{ c.id }}">{% endif %}
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div><label class="label" for="dd-ref">Reference Number</label>
+            <input class="input" id="dd-ref" type="text" name="reference_no" maxlength="60" autocomplete="off" placeholder="e.g. 1234 5678 90" value="{{ reference_no or '' }}" required></div>
+          <div><label class="label" for="dd-email">Email Address</label>
+            <input class="input" id="dd-email" type="email" name="email" maxlength="254" autocomplete="email" placeholder="you@example.com" value="{{ email or '' }}" required></div>
+        </div>
+        <div>
+          <span class="label" id="dd-file-l">Proof of Transaction</span>
+          <label class="dd-drop flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-gold-200 bg-gold-50/40 p-4 transition-colors hover:border-gold-500 hover:bg-gold-50" aria-labelledby="dd-file-l">
+            <input id="dd-file" class="sr-only" type="file" name="attachment" accept="image/*" required>
+            <span class="dd-thumb grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-gold-600 shadow-sm">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            </span>
+            <span class="min-w-0 grow text-sm text-muted">
+              <b class="dd-fname block truncate font-semibold text-ink"><span class="text-gold-600">Click to upload</span> or drag an image here</b>
+              <small class="dd-fmeta block text-xs">A screenshot or photo of your receipt (PNG or JPG)</small>
+            </span>
+          </label>
+        </div>
+        <p class="dd-err rounded-xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700" role="alert" {% if not error %}hidden{% endif %}>{{ error or "" }}</p>
+        <div class="flex gap-3 rounded-xl bg-paper p-4 text-[13px] leading-relaxed text-muted">
+          <svg class="mt-0.5 shrink-0 text-gold-600" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg>
+          <ul class="list-disc space-y-0.5 pl-4">
+            <li>A confirmation email will be sent to the address above. Your request is processed within <b class="text-ink">{{ hours }}</b>.</li>
+            <li>Please make sure the reference number is correct.</li>
+            <li>All fees should be covered by the payee.</li>
+          </ul>
+        </div>
+        <div class="flex gap-3">
+          <a href="{{ back_url }}" class="btn btn-ghost">Cancel</a>
+          <button class="btn btn-primary grow" data-busy="Sending…">Submit Request</button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% if not sent %}
+<script>
+/* Receipt picker, as on Vantle: click or drag, thumbnail + name + size, client-side checks, and phone photos
+   scaled to at most 2000px (JPEG) before upload so they stay well under the size limit. */
+(function () {
+  var form = document.getElementById("dd-form");
+  if (!form || form.dataset.ready) return;
+  form.dataset.ready = "1";
+  var fileIn = form.querySelector("#dd-file"), drop = form.querySelector(".dd-drop"), thumb = form.querySelector(".dd-thumb");
+  var errEl = form.querySelector(".dd-err"), refIn = form.querySelector("#dd-ref"), emIn = form.querySelector("#dd-email");
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, preview = null, MAX_SIDE = 2000;
+  function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  function fail(msg, el) {
+    errEl.textContent = msg; errEl.hidden = false;
+    if (el) { el.classList.add("!border-red-500"); if (el.focus) el.focus(); }
+  }
+  function clear(el) { el.classList.remove("!border-red-500"); errEl.hidden = true; }
+  [refIn, emIn].forEach(function (el) { el.addEventListener("input", function () { clear(el); }); });
+  function shrink(file) {
+    return new Promise(function (ok) {
+      if (!/^image\//.test(file.type) || !window.URL || !document.createElement("canvas").toBlob) return ok(file);
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+        if (k === 1 && file.size < 3e6) return ok(file);
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+        var x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height);
+        x.drawImage(img, 0, 0, cv.width, cv.height);
+        cv.toBlob(function (b) { ok(b ? new File([b], "receipt.jpg", { type: "image/jpeg" }) : file); }, "image/jpeg", 0.88);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); ok(file); };
+      img.src = url;
+    });
+  }
+  function show() {
+    var f = fileIn.files[0];
+    clear(drop);
+    if (preview) { URL.revokeObjectURL(preview); preview = null; }
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { fileIn.value = ""; return fail("Please choose an image file (PNG or JPG).", drop); }
+    var fn = form.querySelector(".dd-fname"); fn.textContent = f.name;
+    form.querySelector(".dd-fmeta").innerHTML = kb(f.size) + ' &middot; <span class="font-semibold text-gold-600">Change</span>';
+    if (window.URL) { preview = URL.createObjectURL(f); thumb.innerHTML = '<img alt="" class="size-full object-cover" src="' + preview + '">'; }
+    shrink(f).then(function (s) {
+      if (s === f || !window.DataTransfer) return;
+      try { var dt = new DataTransfer(); dt.items.add(s); fileIn.files = dt.files; } catch (e) { /* keep the original */ }
+    });
+  }
+  fileIn.addEventListener("change", show);
+  ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("border-gold-500"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("border-gold-500"); }); });
+  drop.addEventListener("drop", function (e) {
+    var fl = e.dataTransfer && e.dataTransfer.files;
+    if (!fl || !fl.length) return;
+    try { fileIn.files = fl; } catch (x) { return; }
+    show();
+  });
+  // Checked before htmx sends the form (capture phase), with Vantle's messages.
+  form.addEventListener("submit", function (e) {
+    var ref = refIn.value.trim(), email = emIn.value.trim(), f = fileIn.files[0], msg = null, el = null;
+    if (ref.length < 3) { msg = "Please enter the reference number of your deposit."; el = refIn; }
+    else if (!email) { msg = "Please enter your email address."; el = emIn; }
+    else if (!EMAIL_RE.test(email)) { msg = "Please enter a valid email address."; el = emIn; }
+    else if (!f) { msg = "Please upload an image of your receipt."; el = drop; }
+    else if (f.size > 15 * 1024 * 1024) { msg = "That image is too large. Please choose one under 15 MB."; el = drop; }
+    if (msg) { e.preventDefault(); e.stopImmediatePropagation(); fail(msg, el); }
+  }, true);
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+.venv/
+.env
+data/
+media/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+.DS_Store
+.tmp/
+
+# 80 MB Tailwind CLI binary, re-downloadable
+tools/bin/

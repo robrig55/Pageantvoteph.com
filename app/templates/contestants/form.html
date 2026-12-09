@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}{{ "Edit " ~ c.name if c else "New contestant" }} · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="container-narrow py-10">
+  <a href="{{ '/pageants/%d/contestants/%d'|format(p.id, c.id) if c else '/pageants/%d'|format(p.id) }}" class="text-sm text-muted hover:text-ink">← {{ c.name if c else p.name }}</a>
+  <h1 class="mt-3 text-3xl font-semibold sm:text-4xl">{{ "Edit contestant" if c else "Add a contestant" }}</h1>
+  <form method="post" enctype="multipart/form-data" class="card card-pad mt-8 grid gap-5"
+        action="{{ '/pageants/%d/contestants/%d/edit'|format(p.id, c.id) if c else '/pageants/%d/contestants/new'|format(p.id) }}">
+    {{ csrf_field(request) }}
+    {{ errors_box(errors) }}
+    <div class="grid gap-4 sm:grid-cols-[8rem_1fr]">
+      <div><label class="label">Number <span class="text-gold-600">*</span></label><input class="input" type="number" name="number" min="0" required value="{{ f.number if f.number is not none else '' }}"></div>
+      <div><label class="label">Name <span class="text-gold-600">*</span></label><input class="input" type="text" name="name" required value="{{ f.name or '' }}"></div>
+    </div>
+    <div><label class="label">Description</label><input class="input" type="text" name="description" value="{{ f.description or '' }}" placeholder="Hometown, school or title"></div>
+    {% if p.category.value == "male_and_female" %}
+    <div><p class="label">Category</p>
+      <div class="flex gap-2">
+        {% for g in ["female", "male"] %}<label class="pkg !px-5 !py-2 text-sm font-medium"><input type="radio" name="gender" value="{{ g }}" class="sr-only" {% if (f.gender or "female") == g %}checked{% endif %}>{{ g|title }}</label>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <div><label class="label">Custom vote count</label><input class="input w-40" type="number" name="custom_votes_count" min="0" value="{{ f.custom_votes_count if f.custom_votes_count is not none else '' }}">
+      <p class="hint">Optional. Shows this number instead of the counted votes. Leave blank to use real votes.</p></div>
+    {% if not c %}
+    <div><label class="label">Photos (up to 5)</label>
+      <input class="block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white" type="file" name="photos" accept="image/*" multiple>
+      <p class="hint">Portrait photos look best (about 1638×2048).</p></div>
+    {% endif %}
+    <div class="flex gap-3 pt-2">
+      <button class="btn btn-primary" data-busy="Saving…">{{ "Save" if c else "Add contestant" }}</button>
+      <a class="btn btn-ghost" href="{{ '/pageants/%d/contestants/%d'|format(p.id, c.id) if c else '/pageants/%d'|format(p.id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

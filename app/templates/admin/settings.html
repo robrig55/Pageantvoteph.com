@@ -1,0 +1,89 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import post_button %}
+{% block title %}Settings · Back office{% endblock %}
+{% block admin %}
+<h1 class="text-3xl font-semibold">Settings</h1>
+<nav class="tabs mt-6">
+  {% for k, label in [("blocking_users", "Blocking"), ("payment_gateways", "Payment methods"), ("pricing", "Pricing & commissions"), ("system_toggles", "Homepage")] %}
+  <a href="?tab={{ k }}" class="tab {{ 'tab-active' if tab == k }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<div class="mt-6">
+{% if tab == "blocking_users" %}
+  <form method="post" action="/manage/settings" class="card card-pad grid gap-4">
+    {{ csrf_field(request) }}<input type="hidden" name="tab" value="blocking_users">
+    <div><label class="label">Blocked IP addresses</label><textarea class="input min-h-28 font-mono text-xs" name="blocked_ips">{{ blocked_ips }}</textarea><p class="hint">Comma-separated or one per line. These IPs can't cast free votes or buy boosts.</p></div>
+    <div><label class="label">Blocked email domains</label><textarea class="input min-h-28 font-mono text-xs" name="blocked_email_domains">{{ blocked_domains }}</textarea><p class="hint">Accounts with these email domains can't use free votes.</p></div>
+    <button class="btn btn-primary justify-self-start">Save</button>
+  </form>
+  <div class="card card-pad mt-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div><h2 class="font-sans text-base font-semibold">Block lists</h2><p class="mt-1 max-w-xl text-xs text-muted">Upload a CSV with columns Facebook UID, name, email. Matching users are blocked now, and anyone on the list is blocked when they sign in later. Premium members and staff are never blocked.</p></div>
+      <a hx-boost="false" href="/manage/blocked-users.csv" class="btn btn-ghost btn-sm">Export blocked users</a>
+    </div>
+    <form method="post" action="/manage/block-lists" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-2">
+      {{ csrf_field(request) }}<input type="file" name="list" accept=".csv,text/csv,text/plain" required class="text-xs"><button class="btn btn-primary btn-sm" data-busy="Uploading…">Upload list</button>
+    </form>
+    <ul class="mt-4 divide-y divide-line">
+      {% for bl in lists %}
+      <li class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+        <span><b>{{ bl.filename }}</b> <span class="text-xs text-muted">· {{ bl.created_at|dt }} · {{ "{:,}".format(list_counts.get(bl.id, 0)) }} entries</span></span>
+        {{ post_button("/manage/block-lists/%d/delete"|format(bl.id), "Delete list", request, "btn btn-danger btn-sm", "Delete this list? Its entries will stop blocking new sign-ins.") }}
+      </li>
+      {% else %}<li class="py-3 text-sm text-muted">No lists uploaded.</li>{% endfor %}
+    </ul>
+  </div>
+
+{% elif tab == "payment_gateways" %}
+  <form method="post" action="/manage/settings" class="card card-pad grid gap-4">
+    {{ csrf_field(request) }}<input type="hidden" name="tab" value="payment_gateways">
+    <p class="text-sm text-muted">Turn methods on or off for every pageant and set the order voters see them in. Organizers can also turn methods off for their own pageant.</p>
+    <div class="grid gap-2">
+      {% for key, meta, on in methods %}
+      <div class="flex items-center gap-4 rounded-xl bg-paper p-3 ring-1 ring-line">
+        <input class="input !w-16 text-center" type="number" name="order_{{ key }}" value="{{ loop.index0 }}" min="0" aria-label="Order">
+        <img src="/static/img/methods/{{ key }}.png" alt="" class="h-8 w-12 rounded-md bg-white object-contain p-0.5 ring-1 ring-line">
+        <span class="grow"><span class="block text-sm font-semibold">{{ meta.name }}</span><span class="block text-xs text-muted">{{ meta.info }}</span></span>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="check" name="enabled_{{ key }}" value="1" {% if on %}checked{% endif %}> On</label>
+      </div>
+      {% endfor %}
+    </div>
+    <div><label class="label">Direct deposit instructions</label><textarea class="input min-h-28" name="deposit_instructions" placeholder="Bank name, account name, account number…">{{ deposit_instructions }}</textarea><p class="hint">Shown to payers who choose Direct Deposit.</p></div>
+    <button class="btn btn-primary justify-self-start">Save</button>
+  </form>
+
+{% elif tab == "pricing" %}
+  <form method="post" action="/manage/settings" class="card overflow-hidden">
+    {{ csrf_field(request) }}<input type="hidden" name="tab" value="pricing">
+    <p class="px-6 pt-5 text-sm text-muted">Per voting currency: what organizers earn per free vote and per paid premium member, and the premium price (updates the matching PR-&lt;currency&gt; package).</p>
+    <div class="mt-4 overflow-x-auto"><table class="table">
+      <thead><tr><th>Currency</th><th>Free vote commission</th><th>Premium price</th><th>Premium commission</th></tr></thead>
+      <tbody>{% for c in commissions %}<tr>
+        <td class="font-semibold">{{ c.currency_code }}</td>
+        <td><input class="input !py-1.5 tabular-nums" type="text" name="free_{{ c.currency_code }}" value="{{ c.free_vote_commission }}"></td>
+        <td><input class="input !py-1.5 tabular-nums" type="text" name="price_{{ c.currency_code }}" value="{{ c.premium_price }}"></td>
+        <td><input class="input !py-1.5 tabular-nums" type="text" name="comm_{{ c.currency_code }}" value="{{ c.premium_commission }}"></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="border-t border-line px-6 py-4"><button class="btn btn-primary">Save</button></div>
+  </form>
+
+{% else %}
+  <form method="post" action="/manage/settings" class="card card-pad grid gap-4">
+    {{ csrf_field(request) }}<input type="hidden" name="tab" value="system_toggles">
+    <p class="label">Homepage layout</p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {% for val, title, desc in [("modern", "Modern", "Hero banners, feature cards, live stats."), ("classic", "Classic", "Simple lists of current and past pageants.")] %}
+      <label class="pkg !p-4 text-left">
+        <input type="radio" name="homepage" value="{{ val }}" class="sr-only" {% if homepage == val %}checked{% endif %}>
+        <span class="block font-semibold">{{ title }}</span><span class="block text-xs text-muted">{{ desc }}</span>
+        <a href="/home/{{ val }}" class="mt-2 inline-block text-xs font-medium text-gold-600 hover:underline">Preview →</a>
+      </label>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary justify-self-start">Save</button>
+  </form>
+{% endif %}
+</div>
+{% endblock %}

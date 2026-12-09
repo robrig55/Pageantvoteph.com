@@ -1,0 +1,98 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pagination, post_button, empty %}
+{% block title %}{{ "Organizers" if organizers else "Users" }} · Back office{% endblock %}
+{# Column header that sorts like the legacy sort_link: first click ascending, second descending. Keeps q, resets page. #}
+{% macro sort_th(key, label, cls="") %}
+{% set active = sort.lstrip("-") == key %}
+{% set next_sort = ("-" ~ key) if sort == key else key %}
+{% set params = {"sort": next_sort} %}{% if q %}{% set _ = params.update({"q": q}) %}{% endif %}
+<th class="{{ cls }}"><a href="{{ request.url.path }}?{{ params|urlencode }}" class="inline-flex items-center gap-1 hover:text-ink {{ 'text-ink' if active }}">{{ label }}{% if active %}<span aria-hidden="true">{{ "▼" if sort.startswith("-") else "▲" }}</span>{% endif %}</a></th>
+{% endmacro %}
+{% block admin %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div><h1 class="text-3xl font-semibold">{{ "Organizers" if organizers else "Users" }}</h1>
+    <p class="mt-1 text-xs text-muted">Search by name, email, location or mobile number, or type a filter: admin, user, premium, email, votes, pageants, blocked.</p></div>
+  {% with placeholder="Search users", include=None %}{% include "admin/_search.html" %}{% endwith %}
+</div>
+<div id="list" class="mt-6">
+  {% if page.items %}
+  {% set first = (page.page - 1) * page.per_page + 1 %}
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-xs text-muted">Displaying {{ "organizers" if organizers else "users" }} <b>{{ "{:,}".format(first) }}&nbsp;–&nbsp;{{ "{:,}".format(first + page.items|length - 1) }}</b> of <b>{{ "{:,}".format(page.total) }}</b> in total</p>
+    {% if not organizers %}
+    <form id="bulk-block" method="post" action="/manage/users/bulk-block" hx-confirm="Block the selected users?">
+      {{ csrf_field(request) }}<button class="btn btn-danger btn-sm">Block selected</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card overflow-x-auto lg:overflow-visible"><table class="table">
+    <thead><tr>
+      {% if not organizers %}<th class="w-8"></th>{% endif %}
+      <th class="w-8"></th>
+      {{ sort_th("name", "Name") }}
+      {{ sort_th("email", "Email") }}
+      <th>Location</th>
+      {{ sort_th("votes", "Votes", "!text-center") }}
+      {{ sort_th("pageants", "Pageants", "!text-center") }}
+      {% if organizers %}<th class="!text-center">Balance</th>{% else %}{{ sort_th("premium", "Premium", "!text-center") }}{% endif %}
+      <th>Status</th>
+      {{ sort_th("created", "Registered since") }}
+    </tr></thead>
+    <tbody>
+    {% for u in page.items %}
+    {% set ref = "/users/%d"|format(u.id) %}
+    {% set as_ = "?as=organizer" if organizers else "" %}
+    <tr>
+      {% if not organizers %}<td>{% if u.role.value == "user" and not u.blocked and not u.disabled and u.id != user.id %}<input type="checkbox" class="check" form="bulk-block" name="ids" value="{{ u.id }}">{% endif %}</td>{% endif %}
+      <td>
+        <details class="relative">
+          <summary class="grid size-7 cursor-pointer list-none place-items-center rounded-md text-muted hover:bg-white hover:text-ink hover:ring-1 hover:ring-line" aria-label="Actions for {{ u.name }}">⚙</summary>
+          <div class="absolute left-0 z-20 mt-1 flex w-52 flex-col rounded-xl bg-white p-1.5 text-sm shadow-card ring-1 ring-line [&_a]:rounded-md [&_a]:px-3 [&_a]:py-1.5 [&_a:hover]:bg-gray-50 [&_button]:w-full [&_button]:rounded-md [&_button]:px-3 [&_button]:py-1.5 [&_button]:text-left [&_button:hover]:bg-gray-50">
+            <a href="{{ ref }}{{ as_ }}">Activities</a>
+            <a href="{{ ref }}/pageants{{ as_ }}">Pageants</a>
+            <a href="{{ ref }}/premium{{ as_ }}">Premium</a>
+            <a href="{{ ref }}/account{{ as_ }}">Account</a>
+            {% if u.id != user.id %}{{ post_button(ref ~ "/simulate", "Simulate", request, "", "Act as " ~ u.name ~ "? You will be using this user's account. Proceed with caution.") }}{% endif %}
+            {% if not u.removed and not u.disabled %}
+              <a href="{{ ref }}/edit">Edit user</a>
+              {% if u.id != user.id %}
+              <hr class="my-1 border-line">
+              {% if u.blocked %}
+                {{ post_button(ref ~ "/unblock", "Unblock", request, "text-green-700", "Unblock " ~ u.name ~ "? They can cast votes again.") }}
+                {% if u.role.value != "admin" %}{{ post_button(ref ~ "/remove", "Delete account", request, "text-red-700", "Delete " ~ u.name ~ "'s account? The data will be deleted and they can register again. This can't be undone.") }}{% endif %}
+              {% else %}
+                {{ post_button(ref ~ "/block", "Block", request, "text-red-700", "Block " ~ u.name ~ "? They can no longer cast votes or create pageants.") }}
+                {% if u.auto_block %}{{ post_button(ref ~ "/disable-auto-block", "Disable auto-block", request, "text-green-700", "Turn off auto-block for " ~ u.name ~ "?") }}
+                {% else %}{{ post_button(ref ~ "/enable-auto-block", "Auto-block", request, "text-red-700", "Block " ~ u.name ~ " automatically after their next vote?") }}{% endif %}
+              {% endif %}
+              {% endif %}
+            {% endif %}
+          </div>
+        </details>
+      </td>
+      <td><a href="{{ ref }}{{ as_ }}" class="font-medium hover:underline">{{ u.name }}</a></td>
+      <td class="text-xs text-muted">{{ u.email or "-" }}</td>
+      <td class="text-xs text-muted">{{ u.location or u.country or "" }}</td>
+      <td class="text-center tabular-nums">{{ "{:,}".format(u.votes_count) }}</td>
+      <td class="text-center tabular-nums">{{ u.pageants_count }}</td>
+      {% if organizers %}<td class="text-center"><a href="{{ ref }}/account?as=organizer" class="tabular-nums hover:underline">{{ balances[u.id]|money(symbol=True) }}</a></td>
+      {% else %}<td class="text-center tabular-nums">{{ premiums.get(u.id, 0) }}</td>{% endif %}
+      <td><div class="flex flex-wrap gap-1">
+        {% if u.disabled %}<span class="badge badge-red">Disabled</span>
+        {% elif u.merged %}{% if merged_to.get(u.merged_to_id) %}<a href="/users/{{ u.merged_to_id }}" class="badge badge-red" title="Merged into {{ merged_to[u.merged_to_id].name }}">Merged</a>{% else %}<span class="badge badge-red">Merged</span>{% endif %}
+        {% else %}
+          {% if u.role.value != "user" %}<span class="badge badge-gold">{{ u.role.value|title }}</span>{% endif %}
+          {% if u.blocked %}<span class="badge badge-red">Blocked</span>{% endif %}
+          {% if u.auto_block %}<span class="badge badge-amber">Auto-block</span>{% endif %}
+          {% if not u.email_verified %}<span class="badge badge-gray">Email not verified</span>{% endif %}
+        {% endif %}
+      </div></td>
+      <td class="whitespace-nowrap text-xs text-muted">{{ u.created_at|dt }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(page, request, "#list") }}
+  {% else %}{{ empty("No users found.") }}{% endif %}
+</div>
+{% endblock %}

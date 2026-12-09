@@ -1,0 +1,24 @@
+{% extends "auth/_shell.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}Verify your email · {{ settings.app_name }}{% endblock %}
+{% block auth %}
+<div class="grid size-12 place-items-center rounded-2xl bg-gold-50 text-xl text-gold-600 ring-1 ring-gold-200">✉</div>
+<h1 class="mt-5 text-3xl font-semibold">Verify your email</h1>
+{% if need_email %}
+  <p class="mt-2 text-sm text-muted">Enter the email address you want to use. We'll send you a 6-digit code.</p>
+  <form method="get" action="/verify-email" class="mt-6 grid gap-4">
+    <div><label class="label">Email</label><input class="input" type="email" name="e" required autofocus></div>
+    <button class="btn btn-primary btn-lg w-full">Send code</button>
+  </form>
+{% else %}
+  <p class="mt-2 text-sm text-muted">We sent a 6-digit code to <b class="text-ink">{{ email }}</b>. It expires in 15 minutes.</p>
+  {% if error %}<div class="mt-4">{{ errors_box([error]) }}</div>{% endif %}
+  <form method="post" action="/verify-email" class="mt-6 grid gap-4">
+    {{ csrf_field(request) }}
+    <div><label class="label">Verification code</label>
+      <input class="input text-center font-mono text-2xl tracking-[0.5em]" type="text" name="code" inputmode="numeric" maxlength="7" autocomplete="one-time-code" required autofocus placeholder="••••••"></div>
+    <button class="btn btn-primary btn-lg w-full" data-busy="Verifying…">Verify</button>
+  </form>
+  <p class="mt-5 text-center text-sm text-muted"><a href="/verify-email?e={{ email|urlencode }}&resend=1" class="font-medium text-gold-600 hover:underline">Send a new code</a> · <a href="/verify-email?e=" class="hover:underline">Use another email</a></p>
+{% endif %}
+{% endblock %}

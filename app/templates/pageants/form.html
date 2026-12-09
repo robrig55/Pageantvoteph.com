@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}{{ "Edit " ~ p.name if p else "Set up voting" }} · {{ settings.app_name }}{% endblock %}
+{% block content %}
+{% macro v(name, default="") -%}{{ f[name] if name in f else (default if default is not none else "") }}{%- endmacro %}
+{% macro toggle(name, label, hint, default) %}
+<label class="flex cursor-pointer items-start justify-between gap-4 py-3">
+  <span><span class="block text-sm font-medium">{{ label }}</span><span class="block text-xs text-muted">{{ hint }}</span></span>
+  <input type="checkbox" name="{{ name }}" value="1" class="peer sr-only" {% if (p[name] if p else default) %}checked{% endif %}>
+  <span class="relative h-6 w-11 shrink-0 rounded-full bg-stone-200 transition peer-checked:bg-emerald-500 after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span>
+</label>
+{% endmacro %}
+<div class="container-narrow py-10">
+  {% if p %}<a href="/pageants/{{ p.id }}" class="text-sm text-muted hover:text-ink">← {{ p.name }}</a>{% endif %}
+  <p class="eyebrow mt-2">{{ "Organizer" }}</p>
+  <h1 class="mt-1 text-3xl font-semibold sm:text-4xl">{{ "Edit pageant" if p else "Set up voting" }}</h1>
+  {% if not p %}<p class="mt-2 text-sm text-muted">Create your pageant now; it stays a private draft until you publish it.</p>{% endif %}
+
+  <form method="post" enctype="multipart/form-data" action="{{ '/pageants/%d/edit'|format(p.id) if p else '/pageants/new' }}" class="mt-8 grid gap-6">
+    {{ csrf_field(request) }}
+    {{ errors_box(errors) }}
+
+    <section class="card card-pad grid gap-4">
+      <h2 class="font-sans text-base font-semibold">Basics</h2>
+      <div><label class="label">Pageant name <span class="text-gold-600">*</span></label><input class="input" type="text" name="name" required value="{{ v('name', p.name if p else '') }}" placeholder="Miss Universe Online 2027"></div>
+      <div><label class="label">Description</label><textarea class="input min-h-24" name="description">{{ v('description', p.description if p else '') }}</textarea></div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div><label class="label">Category <span class="text-gold-600">*</span></label>
+          {% set cat = v('category', p.category.value if p else 'male_and_female') %}
+          <select class="input" name="category">{% for c in categories %}<option value="{{ c }}" {% if c == cat %}selected{% endif %}>{{ {"male_and_female":"Male & Female","male_only":"Male only","female_only":"Female only","other":"Other"}[c] }}</option>{% endfor %}</select></div>
+        <div><label class="label">Other category name</label><input class="input" type="text" name="category_other" value="{{ v('category_other', p.category_other if p else '') }}" placeholder="Only if category is Other, e.g. Kids"></div>
+      </div>
+    </section>
+
+    <section class="card card-pad grid gap-4">
+      <h2 class="font-sans text-base font-semibold">Voting period</h2>
+      {% set tz = pg.iana(v('timezone', p.timezone if p else '')) %}
+      <input type="hidden" name="timezone" value="{{ tz }}"><input type="hidden" name="voting_currency" value="PHP">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div><label class="label">Voting starts <span class="text-gold-600">*</span></label><input class="input" type="datetime-local" name="voting_start" required value="{{ v('voting_start', pg.to_local_input(p.voting_start, p) if p else '') }}"></div>
+        <div><label class="label">Voting ends <span class="text-gold-600">*</span></label><input class="input" type="datetime-local" name="voting_end" required value="{{ v('voting_end', pg.to_local_input(p.voting_end, p) if p else '') }}"></div>
+      </div>
+      <p class="hint">Times are {% if tz == "Asia/Manila" %}Philippine time (GMT+8){% else %}in {{ tz|replace("_", " ") }}{% endif %}. Votes and prices are in Philippine pesos (₱). Free votes reset at midnight.</p>
+    </section>
+
+    <section class="card card-pad grid gap-4" data-place>
+      <div>
+        <h2 class="font-sans text-base font-semibold">📍 Pageant location</h2>
+        <p class="mt-0.5 text-sm text-muted">Where the pageant will happen: the city of the pageant night or coronation.</p>
+      </div>
+      <div>
+        <p class="label">Location <span class="font-normal text-muted">(type to search)</span></p>
+        <div class="grid gap-3 sm:grid-cols-3">
+          {% if site_country %}{# this site's pageants are all in one country: shown, not editable (also forced on save) #}
+          <input class="input cursor-not-allowed bg-stone-100 text-muted" type="text" id="pv-country" name="country" list="pv-countries" readonly tabindex="-1" aria-label="Country" value="{{ site_country }}">
+          {% else %}
+          <input class="input" type="text" id="pv-country" name="country" list="pv-countries" maxlength="80" autocomplete="off" placeholder="Country" aria-label="Country" value="{{ v('country', p.country if p else '') }}">
+          {% endif %}
+          <input class="input" type="text" id="pv-state" name="state" list="pv-states" maxlength="80" autocomplete="off" placeholder="State / Province" aria-label="State or province" value="{{ v('state', p.state if p else '') }}">
+          <input class="input" type="text" id="pv-city" name="city" list="pv-cities" maxlength="80" autocomplete="off" placeholder="City" aria-label="City" value="{{ v('city', p.city if p else '') }}">
+        </div>
+        <datalist id="pv-countries"></datalist><datalist id="pv-states"></datalist><datalist id="pv-cities"></datalist>
+        <p class="hint">{% if site_country %}Pageants on this site are in {{ site_country }}. {% endif %}Start typing and pick from the list. A place that isn't listed can be typed in.</p>
+      </div>
+    </section>
+
+    <section class="card card-pad">
+      <h2 class="font-sans text-base font-semibold">Voting options</h2>
+      <div class="mt-2 divide-y divide-line">
+        {{ toggle("show_votes", "Show vote counts", "Visitors can see how many votes each contestant has.", True) }}
+        {{ toggle("show_rankings", "Show rankings", "The public rankings page is available.", True) }}
+        {{ toggle("show_transaction_history", "Show boost history", "Contestant pages list recent boost purchases.", False) }}
+        {{ toggle("allow_free_votes", "Free daily votes", "Signed-in voters get 1 free vote a day (5 with premium).", True) }}
+        {{ toggle("allow_premium", "Premium membership", "Voters can buy 5 votes a day for 30 days.", True) }}
+        {{ toggle("boost_votes", "Boost votes", "Voters can buy vote packs.", True) }}
+      </div>
+      <p class="label mt-5">Payment methods</p>
+      <p class="hint mb-2">You can only request for your earnings to be sent via PayPal if at least 70% of the payments are made through PayPal.</p>
+      <div class="flex flex-wrap gap-2">
+        {% for key, name, on in methods %}{% if on %}
+        <label class="method !py-2"><input type="checkbox" class="check" name="method_{{ key }}" value="1" {% if (p.payment_methods if p else {}).get(key, True) %}checked{% endif %}><img src="/static/img/methods/{{ key }}.png" alt="" class="h-6 w-9 object-contain"><span class="text-sm font-medium">{{ name }}</span></label>
+        {% endif %}{% endfor %}
+      </div>
+    </section>
+
+    <section class="card card-pad">
+      <h2 class="font-sans text-base font-semibold">Images</h2>
+      <div class="mt-4 grid max-w-xs gap-5">
+        {# One image: the thumbnail as header. It is the pageant's card in lists and the header on the pageant page. #}
+        {% for field, label, hint in [("thumb", "Thumbnail as header", "Square, 1000×1000. Shown on pageant lists and as the header of your pageant page.")] %}
+        <div>
+          <p class="label">{{ label }}</p>
+          {% if p and p[field ~ "_image"] %}
+            <img src="{{ img(p[field ~ '_image'], 'cropped') }}" alt="" class="mb-2 aspect-square w-full rounded-xl object-cover ring-1 ring-line">
+            <label class="mb-2 flex items-center gap-2 text-xs text-muted"><input type="checkbox" class="check" name="remove_{{ field }}" value="1"> Remove</label>
+          {% endif %}
+          <input class="block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" type="file" name="{{ field }}" accept="image/*">
+          <p class="hint">{{ hint }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card card-pad grid gap-4">
+      <h2 class="font-sans text-base font-semibold">Links</h2>
+      <div><label class="label">Join-the-pageant URL</label><input class="input" type="url" name="join_url" value="{{ v('join_url', p.join_url if p else '') }}" placeholder="https://"><p class="hint">Need a sign-up page for candidates? Create one on <a href="https://pageantcentral.co/register/organizer" target="_blank" rel="noopener" class="underline decoration-gold-300 underline-offset-2 hover:text-gold-700">Pageant Central</a> and paste its link here.</p></div>
+      <div><label class="label">Facebook page URL</label><input class="input" type="text" inputmode="url" autocomplete="off" name="fb_button" value="{{ v('fb_button', p.fb_button if p else '') }}" placeholder="https://www.facebook.com/yourpage"><p class="hint">Just paste your page's link. Voters will be asked to like your page each time they vote, and the page is shown at the bottom of the pageant page.</p></div>
+    </section>
+
+    <div class="flex gap-3">
+      <button class="btn btn-primary btn-lg" data-busy="Saving…">{{ "Save changes" if p else "Create pageant" }}</button>
+      <a class="btn btn-ghost btn-lg" href="{{ '/pageants/%d'|format(p.id) if p else '/pageants' }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

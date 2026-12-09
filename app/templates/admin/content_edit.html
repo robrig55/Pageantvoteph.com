@@ -1,0 +1,42 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Edit {{ c.title }} · Back office{% endblock %}
+{% block admin %}
+<a href="/manage/contents" class="text-sm text-muted hover:text-ink">← Pages</a>
+<div class="mt-3 flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-3xl font-semibold">{{ c.title }}</h1>
+  <a hx-boost="false" class="btn btn-ghost btn-sm" href="/info/{{ c.area }}" target="_blank">View page ↗</a>
+</div>
+<form method="post" enctype="multipart/form-data" action="/manage/contents/{{ c.id }}" class="mt-6 grid gap-6 xl:grid-cols-2">
+  {{ csrf_field(request) }}
+  <div class="card card-pad grid content-start gap-4">
+    <div><label class="label">Title</label><input class="input" type="text" name="title" value="{{ c.title }}"></div>
+    <div><label class="label">Description <span class="font-normal text-muted">(link previews)</span></label><input class="input" type="text" name="description" value="{{ c.description or '' }}"></div>
+    <div><label class="label">Body (HTML)</label><textarea class="input min-h-96 font-mono text-xs" name="script" id="script">{{ c.script or '' }}</textarea></div>
+    <div class="flex flex-wrap items-center gap-2"><input type="file" id="upl" accept="image/*" class="text-xs"><button type="button" class="btn btn-ghost btn-sm" id="upl-btn">Upload image &amp; insert</button></div>
+    <div><label class="label">Share image</label>{% if c.image %}<img src="{{ img(c.image, 'cropped') }}" alt="" class="mb-2 w-60 rounded-xl ring-1 ring-line">{% endif %}<input type="file" name="image" accept="image/*" class="text-xs"></div>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="check" name="enabled" value="1" {% if c.enabled %}checked{% endif %}> Page is live</label>
+    <button class="btn btn-primary justify-self-start" data-busy="Saving…">Save</button>
+  </div>
+  <div>
+    <p class="label">Preview</p>
+    <div class="card card-pad prose-content max-h-[48rem] overflow-y-auto" id="preview"></div>
+  </div>
+</form>
+<script>
+(() => {
+  const ta = document.getElementById("script"), pv = document.getElementById("preview");
+  const render = () => { pv.innerHTML = ta.value; };
+  ta.addEventListener("input", render); render();
+  document.getElementById("upl-btn").addEventListener("click", async () => {
+    const f = document.getElementById("upl").files[0];
+    if (!f) return alert("Choose an image first.");
+    const fd = new FormData(); fd.append("image", f); fd.append("csrf_token", {{ csrf_token(request)|tojson }});
+    const r = await fetch("/manage/contents/upload-image", {method: "POST", body: fd});
+    const j = await r.json();
+    if (!r.ok) return alert(j.error || "Upload failed");
+    const tag = `<img src="${j.link}" alt="">`, s = ta.selectionStart;
+    ta.value = ta.value.slice(0, s) + tag + ta.value.slice(s); render();
+  });
+})();
+</script>
+{% endblock %}

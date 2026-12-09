@@ -1,0 +1,53 @@
+{# Log-in window, same options and order as vantle.com's: Gmail, Facebook, LinkedIn + X (greyed out,
+   no apps yet), "or", then one email + password form that signs in, or creates the account when the
+   email is new (POST /auth/email). Used by the popup in base.html and by the /login page (no-JS fallback).
+   Behaviour (open, submit over fetch, show errors) is in app.js: [data-login], [data-login-form]. #}
+{% macro login_panel(request, next="/", error=None, email="", in_modal=False, staff=False) %}
+{% set live = login_providers() %}
+{% set email_on = settings.email_login or staff %}
+<div class="pv-login">
+  {% if in_modal %}<button type="button" class="pv-login-close" data-close aria-label="Close">&times;</button>{% endif %}
+  <div class="pv-login-body">
+    <h3 class="pv-login-title">Log in to Pageant Vote PH</h3>
+    <p class="pv-login-sub">Choose how you'd like to continue</p>
+
+    {% for key, label in [("google", "Gmail"), ("facebook", "Facebook")] %}
+    {% if key == "google" and not settings.google_login %}
+    <span class="pv-login-btn is-disabled" aria-disabled="true" title="Coming soon"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg><span>Continue with Gmail</span><small class="pv-login-soon">Coming soon</small></span>
+    {% else %}
+    <a class="pv-login-btn" hx-boost="false" data-provider="{{ key }}"
+       href="/auth/{{ key }}?next={{ next|urlencode }}"
+       {% if key not in live %}data-unavailable="{{ label }} sign-in is not available yet."{% endif %}>
+      {% if key == "google" %}<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>
+      {% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.03 1.79-4.7 4.53-4.7 1.31 0 2.69.24 2.69.24v2.97h-1.52c-1.49 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.1 24 12.07z"/></svg>{% endif %}
+      <span>Continue with {{ label }}</span>
+    </a>
+    {% endif %}
+    {% endfor %}
+    <span class="pv-login-btn is-disabled" aria-disabled="true" title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0A66C2" d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg><span>Continue with LinkedIn</span></span>
+    <span class="pv-login-btn is-disabled" aria-disabled="true" title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.24H4.3z"/></svg><span>Continue with X</span></span>
+
+    <div class="pv-login-or"><span>or</span></div>
+
+    {% if email_on %}
+    <form class="pv-login-email" method="post" action="/auth/email" hx-boost="false" data-login-form data-recaptcha="LOGIN" novalidate>
+      {{ csrf_field(request) }}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if staff and not settings.email_login %}<input type="hidden" name="staff" value="1">{% endif %}
+      <input type="email" name="email" value="{{ email or '' }}" placeholder="Email address" aria-label="Email address" autocomplete="email">
+      <input type="password" name="password" placeholder="{{ 'Password' if staff and not settings.email_login else 'Password (8+ characters for a new account)' }}" aria-label="Password" autocomplete="current-password">
+      <button type="submit" class="pv-login-btn is-primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg><span>{{ 'Staff sign-in' if staff and not settings.email_login else 'Continue with email' }}</span></button>
+    </form>
+    {% else %}
+    <div class="pv-login-email is-disabled" aria-disabled="true" title="Coming soon">
+      <input type="email" placeholder="Email address" aria-label="Email address" disabled>
+      <input type="password" placeholder="Password" aria-label="Password" disabled>
+      <span class="pv-login-btn is-primary is-disabled"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg><span>Continue with email</span><small class="pv-login-soon">Coming soon</small></span>
+    </div>
+    {% endif %}
+    <p class="pv-login-error" role="alert" {% if not error %}hidden{% endif %}>{{ error or "" }}</p>
+    {% if settings.email_login %}<p class="pv-login-forgot"><a href="/forgot">Forgot password?</a></p>{% endif %}
+    <p class="pv-login-terms">By continuing, you agree to Pageant Vote PH's <a href="/info/terms-and-conditions">Terms &amp; Conditions</a> and <a href="/info/privacy-policy">Privacy Policy</a>.</p>
+  </div>
+</div>
+{% endmacro %}

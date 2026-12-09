@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+{# vantle.com/manage/users navigation: one row of equal-width tabs across the top of the page, with a caret under
+   the active tab. Money pages (opened from "Transactions" in the main menu) get their own row of tabs. #}
+{% set manage_tabs = [("/manage/users", "Users"), ("/manage/organizers", "Organizers"), ("/manage/pageants", "Pageants"),
+                      ("/manage/contents", "Contents"), ("/manage/home-banners", "Home Banners"), ("/manage/home-cards", "Home Cards"),
+                      ("/manage/settings", "Settings")] + ([("/manage/health", "Site Health")] if user and user.role == "admin" else []) %}
+{% set money_tabs = [("/transactions", "Transactions"), ("/vote-requests", "Vote Requests"), ("/withdrawals", "Withdrawals"), ("/premiums", "Premiums")] %}
+{% set path = request.url.path %}
+{% set ns = namespace(tabs=manage_tabs) %}
+{% for href, _ in money_tabs %}{% if path == href or path.startswith(href + "/") or (href == "/premiums" and path == "/free-premiums") %}{% set ns.tabs = money_tabs %}{% endif %}{% endfor %}
+{% set counts = pending_counts() if ns.tabs == money_tabs else {} %}
+<div class="border-b border-line bg-white">
+  <nav class="mx-auto w-full max-w-[1600px] overflow-x-auto px-4 sm:px-6 lg:px-8" aria-label="Manage">
+    <ul class="flex min-w-max border-l border-line lg:min-w-0">
+      {% for href, label in ns.tabs %}
+      {% set active = path == href or (href == "/premiums" and path == "/free-premiums") or (href != "/manage/users" and path.startswith(href + "/")) %}
+      <li class="relative flex-1 border-r border-line">
+        <a href="{{ href }}" {% if active %}aria-current="page"{% endif %}
+           class="block whitespace-nowrap px-5 py-4 text-center text-[15px] transition-colors {{ 'font-medium text-ink' if active else 'text-muted hover:bg-gold-50 hover:text-ink' }}">{{ label }}{% if counts.get(href) %} ({{ counts[href] }}){% endif %}</a>
+        {% if active %}<span class="pointer-events-none absolute bottom-0 left-1/2 size-3 -translate-x-1/2 translate-y-1/2 rotate-45 border-l border-t border-line bg-white"></span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+</div>
+<div class="mx-auto w-full max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8">
+  <div class="min-w-0">{% block admin %}{% endblock %}</div>
+</div>
+{% endblock %}

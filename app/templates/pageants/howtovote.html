@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{# The frame is absolutely placed so its 1240px width doesn't widen the page on phones (it's scaled down by fit()).
+   How to vote sheet for one pageant: an A4 page (pageants/howtovote_render.html) shown in a frame, downloaded as a
+   2480x3508 JPG (A4 at 300 dpi) with html2canvas, the same way as the organizer Infograph page. #}
+{% block title %}How to vote · {{ p.name }} · {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <a href="/pageants/{{ p.id }}" class="text-sm text-muted hover:text-ink">← {{ p.name }}</a>
+  <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-3xl font-semibold sm:text-4xl">How to vote</h1>
+      <p class="mt-2 text-sm text-muted">A printable A4 guide for {{ p.name }}. Download it to share with your supporters.</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="htv-download">Download JPG</button>
+  </div>
+  <div class="mt-6 w-full overflow-hidden rounded-2xl ring-1 ring-line shadow-card" id="htv-box" style="position:relative;max-width:620px;aspect-ratio:1240/1754">
+    <iframe id="htv-frame" title="How to vote sheet" src="/pageants/{{ p.id }}/howtovote/render" scrolling="no"
+            style="position:absolute;left:0;top:0;width:1240px;height:1754px;border:0;transform-origin:0 0"></iframe>
+  </div>
+</div>
+<script>
+(function () {
+  const fit = () => {
+    const box = document.getElementById("htv-box"), f = document.getElementById("htv-frame");
+    if (box && f && box.clientWidth) f.style.transform = "scale(" + box.clientWidth / 1240 + ")";
+  };
+  // Run again after layout and once the frame loads: on an htmx-boosted visit this script can run before the box has its width.
+  fit(); requestAnimationFrame(fit);
+  const fr = document.getElementById("htv-frame"); if (fr) fr.addEventListener("load", fit);
+  if (!window.__htvBound) {
+    window.__htvBound = true;
+    window.addEventListener("resize", fit);
+    document.addEventListener("htmx:afterSettle", fit);
+    document.addEventListener("click", async (e) => {
+      const btn = e.target.closest("#htv-download");
+      if (!btn) return;
+      btn.disabled = true; btn.textContent = "Preparing JPG…";
+      try {
+        const w = document.getElementById("htv-frame").contentWindow;
+        await w.document.fonts.ready;
+        const canvas = await w.html2canvas(w.document.getElementById("sheet"), {width: 1240, height: 1754, scale: 2, useCORS: true, backgroundColor: "#faf8f4"});
+        const a = document.createElement("a");
+        a.download = {{ ("How to vote - " ~ p.name)|tojson }} + ".jpg";
+        a.href = canvas.toDataURL("image/jpeg", 0.92); a.click();
+      } finally { btn.disabled = false; btn.textContent = "Download JPG"; }
+    });
+  }
+})();
+</script>
+{% endblock %}

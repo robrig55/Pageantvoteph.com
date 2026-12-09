@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pageant_card, empty %}
+{% block content %}
+<div class="container-x py-12">
+  <div class="flex items-end justify-between"><div><p class="eyebrow">Live now</p><h1 class="section-title mt-1">Current pageants</h1></div><a href="/current" class="btn btn-ghost btn-sm">View all →</a></div>
+  {% if current %}<div class="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">{% for p in current %}{{ pageant_card(p) }}{% endfor %}</div>
+  {% else %}<div class="mt-8">{{ empty("No pageants are voting right now.") }}</div>{% endif %}
+
+  <div class="mt-16 flex items-end justify-between"><div><p class="eyebrow">Hall of fame</p><h2 class="section-title mt-1">Past pageants</h2></div><a href="/past" class="btn btn-ghost btn-sm">View all →</a></div>
+  {% if past %}<div class="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">{% for p in past %}{{ pageant_card(p) }}{% endfor %}</div>
+  {% else %}<div class="mt-8">{{ empty("No past pageants yet.") }}</div>{% endif %}
+</div>
+{% endblock %}

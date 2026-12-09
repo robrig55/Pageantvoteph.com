@@ -1,0 +1,24 @@
+{# Payment methods for the chosen package (no prices shown). Re-rendered by htmx (GET /payment/methods) when the package changes. #}
+<div id="methods-{{ uid }}" class="grid grid-cols-1 gap-2">
+  {% set first = methods|selectattr("enabled")|first %}
+  {% for m in methods %}
+  <label class="method">
+    <img src="/static/img/methods/{{ m.key }}.png" alt="" class="h-8 w-12 shrink-0 rounded-md bg-white object-contain p-0.5 ring-1 ring-line">
+    <span class="min-w-0 grow">
+      <span class="block text-sm font-semibold">{{ m.name }}{% if m.suffix %} <span class="font-normal text-muted">{{ m.suffix }}</span>{% endif %}</span>
+      <span class="mt-0.5 block text-xs leading-snug text-muted">{{ m.info }}</span>
+      {% if not m.enabled %}<span class="mt-0.5 block text-xs text-muted">{{ m.reason or "Unavailable" }}</span>{% endif %}
+    </span>
+    {# No price here (the total shows on the payment page); the radio sits on the right. #}
+    <input type="radio" name="method" value="{{ m.key }}" class="check shrink-0" {% if not m.enabled %}disabled{% endif %} {% if first and m.key == first.key %}checked{% endif %}>
+  </label>
+  {% if m.key == "paypal" and m.enabled and m.quote %}{% set pp_client = paypal_client_id() %}{% if pp_client %}
+  {# PayPal Smart Buttons, shown by app.js in place of "Continue to payment" while PayPal is selected. #}
+  <div data-paypal-slot data-client-id="{{ pp_client }}" data-currency="{{ m.quote.currency }}" hidden>
+    <div data-paypal-buttons style="min-height:96px"></div>
+    <p data-paypal-error class="mt-2 text-sm text-red-700" hidden></p>
+  </div>
+  {% endif %}{% endif %}
+  {% endfor %}
+  {% if not first %}<p class="text-sm text-red-700">No payment method is available for this pageant right now.</p>{% endif %}
+</div>

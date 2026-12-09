@@ -1,0 +1,20 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Pages · Back office{% endblock %}
+{% block admin %}
+<h1 class="text-3xl font-semibold">Pages</h1>
+<p class="mt-1 text-sm text-muted">Info pages and content blocks shown around the site.</p>
+<div class="mt-6">
+  {% if rows %}
+  <div class="card overflow-hidden"><table class="table">
+    <thead><tr><th>Title</th><th>Address</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for c in rows %}<tr>
+      <td class="font-medium">{{ c.title }}</td>
+      <td><a href="/info/{{ c.area }}" class="font-mono text-xs text-muted hover:underline">/info/{{ c.area }}</a></td>
+      <td>{% if c.enabled %}<span class="badge badge-green">Live</span>{% else %}<span class="badge badge-gray">Hidden</span>{% endif %}</td>
+      <td class="text-right"><a class="btn btn-ghost btn-sm" href="/manage/contents/{{ c.id }}">Edit</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{{ empty("No pages yet. Run tools/seed.py.") }}{% endif %}
+</div>
+{% endblock %}

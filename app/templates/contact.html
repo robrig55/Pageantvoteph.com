@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{# Contact Us (/info/contact-us): vantle.com/info/contact-us layout in PageantVote gold. Title and enabled flag
+   come from the "contact-us" content row; the form posts to /info/contact-us (public.contact_send). #}
+{% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}"><meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">{% endblock %}
+{% block content %}
+<div class="pv-contact">
+  <section class="pvc-hero">
+    <div class="pvc-wrap">
+      <p class="pvc-eyebrow">{{ content.title }}</p>
+      <h1>We’re here to help</h1>
+      <p class="pvc-lead">Running a pageant, voting for a favourite, or have a question about a payment? Message us on the channel you like best, or send us a note below. A real person from the {{ settings.app_name }} team will get back to you.</p>
+      {% if not content.enabled %}<p class="mx-auto mt-5 w-fit rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">This page is disabled. Only staff can see it.</p>{% endif %}
+      {% if user and user.is_staff %}<a href="/manage/contents/{{ content.id }}" class="btn btn-dark-ghost btn-sm mt-5">Edit page</a>{% endif %}
+    </div>
+  </section>
+
+  <section class="pvc-wrap pvc-channels" aria-label="Ways to contact us">
+    {% for cls, href, img_, name, desc, cta in [
+      ("pvc-messenger", settings.contact_messenger, "contact-messenger.png", "Messenger", "Message our Facebook page.", "Open Messenger"),
+      ("pvc-instagram", settings.contact_instagram, "contact-instagram.png", "Instagram", "Send a DM or follow for updates.", "Message on Instagram")] %}
+    <a class="pvc-card {{ cls }}" href="{{ href }}" target="_blank" rel="noopener" hx-boost="false">
+      <span class="pvc-icon"><img alt="" src="/static/img/{{ img_ }}" loading="lazy" decoding="async"></span>
+      <span class="pvc-name">{{ name }}</span>
+      <span class="pvc-desc">{{ desc }}</span>
+      <span class="pvc-btn">{{ cta }}</span>
+    </a>
+    {% endfor %}
+    <a class="pvc-card pvc-email" href="mailto:{{ settings.contact_email }}" hx-boost="false">
+      <span class="pvc-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg></span>
+      <span class="pvc-name">Email</span>
+      <span class="pvc-desc">{{ settings.contact_email }}</span>
+      <span class="pvc-btn">Send an email</span>
+    </a>
+  </section>
+
+  <section class="pvc-wrap pvc-form-wrap" id="message">
+    <div class="pvc-form-card">
+      <h2>Send us a message</h2>
+      <p class="pvc-form-sub">Fill in the form and we’ll reply to your email address.</p>
+      <form class="pvc-form" method="post" action="/info/contact-us" data-recaptcha="CONTACT" hx-target="main" hx-select="main" hx-swap="outerHTML show:#message:top">
+        {{ csrf_field(request) }}
+        <div class="pvc-row">
+          <label>Name<input type="text" name="name" maxlength="120" autocomplete="name" placeholder="Your name" required value="{{ f.name or (user.name if user else '') }}" class="{{ 'pvc-invalid' if 'name' in errors }}"></label>
+          <label>Email address<input type="email" name="email" maxlength="200" autocomplete="email" placeholder="you@example.com" required value="{{ f.email or (user.email if user else '') }}" class="{{ 'pvc-invalid' if 'email' in errors }}"></label>
+        </div>
+        <label>Message<textarea name="message" rows="6" maxlength="5000" placeholder="How can we help?" required class="{{ 'pvc-invalid' if 'message' in errors }}">{{ f.message }}</textarea></label>
+        <label class="pvc-hp" aria-hidden="true">Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        <button type="submit" class="pvc-submit">Send message</button>
+        {% if errors == ["send"] %}
+        <p class="pvc-status pvc-error" role="status">Sorry, your message could not be sent. <a href="mailto:{{ settings.contact_email }}?subject={{ ('Website inquiry from ' ~ f.name)|urlencode }}&amp;body={{ (f.message ~ '\n\n' ~ f.name ~ ' <' ~ f.email ~ '>')|urlencode }}" hx-boost="false">Send it by email instead</a>.</p>
+        {% elif errors == ["captcha"] %}
+        <p class="pvc-status pvc-error" role="status">We couldn't verify you're not a robot. Please reload the page and try again.</p>
+        {% elif errors %}
+        <p class="pvc-status pvc-error" role="status">Please fill in your name, a valid email address and a message.</p>
+        {% endif %}
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

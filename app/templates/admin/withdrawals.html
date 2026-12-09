@@ -1,0 +1,40 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pagination, post_button, status_badge, empty %}
+{% block title %}Withdrawals · Back office{% endblock %}
+{% block admin %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-3xl font-semibold">Withdrawals</h1>
+  {% with placeholder="Search organizer or transaction", include=None %}{% include "admin/_search.html" %}{% endwith %}
+</div>
+<div id="list" class="mt-6">
+  {% if page.items %}
+  <div class="card overflow-x-auto"><table class="table">
+    <thead><tr><th>Requested</th><th>Organizer</th><th>PayPal</th><th class="!text-right">Amount</th><th class="!text-right">Balance now</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for w in page.items %}
+    <tr>
+      <td class="whitespace-nowrap text-xs text-muted">{{ w.created_at|dt }}</td>
+      <td><a href="/users/{{ w.user_id }}/account" class="font-medium hover:underline">{{ w.user.name }}</a></td>
+      <td class="text-xs">{{ w.user.paypal_email or "—" }}</td>
+      <td class="text-right font-semibold tabular-nums">{{ w.amount|money(symbol=True) }}</td>
+      <td class="text-right tabular-nums text-muted">{{ balances[w.user_id]|money(symbol=True) }}</td>
+      <td>{{ status_badge(w.status) }}{% if w.txn_id %}<span class="block font-mono text-[11px] text-muted">{{ w.txn_id }}</span>{% endif %}{% if w.notes %}<span class="block max-w-48 text-xs text-muted">{{ w.notes }}</span>{% endif %}</td>
+      <td>
+        <div class="flex flex-wrap items-center gap-2">
+        {% if w.status.value == "pending" %}{{ post_button("/withdrawals/%d/approve"|format(w.id), "Approve", request, "btn btn-vote btn-sm") }}{% endif %}
+        {% if w.status.value == "approved" %}
+          <form method="post" action="/withdrawals/{{ w.id }}/complete" class="flex gap-1">{{ csrf_field(request) }}<input class="input !w-40 !py-1.5 text-xs" type="text" name="txn_id" placeholder="PayPal transaction ID" required><button class="btn btn-vote btn-sm">Complete</button></form>
+        {% endif %}
+        {% if w.status.value in ("pending", "approved") %}
+          <form method="post" action="/withdrawals/{{ w.id }}/reject" class="flex gap-1" hx-confirm="Reject this withdrawal?">{{ csrf_field(request) }}<input class="input !w-32 !py-1.5 text-xs" type="text" name="notes" placeholder="Reason"><button class="btn btn-danger btn-sm">Reject</button></form>
+        {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(page, request, "#list") }}
+  {% else %}{{ empty("No withdrawal requests.") }}{% endif %}
+</div>
+{% endblock %}

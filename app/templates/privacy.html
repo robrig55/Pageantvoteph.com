@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{# Privacy Policy (/info/privacy-policy): vantle.com/info/privacy-policy layout in PageantVote ink and gold.
+   Text comes from the "privacy-policy" content row; services/legal.py splits it into one card per <h2>. #}
+{% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}">{% if content.description %}<meta property="og:description" content="{{ content.description }}">{% endif %}<meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">{% endblock %}
+{% block content %}
+<div class="pv-legal">
+  <section class="pvl-hero">
+    <div class="pvl-wrap">
+      <span class="pvl-eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3z"/></svg>Legal</span>
+      <h1>{{ content.title }}</h1>
+      {% if not content.enabled %}<p class="mb-4 w-fit rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">This page is disabled. Only staff can see it.</p>{% endif %}
+      {% if user and user.is_staff %}<a href="/manage/contents/{{ content.id }}" class="btn btn-dark-ghost btn-sm mb-5">Edit page</a>{% endif %}
+      {# HTML written by staff in the content editor #}
+      <div class="pvl-intro">{{ intro|safe }}</div>
+    </div>
+  </section>
+
+  <div class="pvl-wrap pvl-layout{% if not sections %} pvl-single{% endif %}">
+    {% if sections %}
+    <aside class="pvl-rail">
+      <nav class="pvl-toc" aria-label="On this page">
+        <p class="pvl-toc-title">On this page</p>
+        {% for s in sections %}<a href="#{{ s.id }}"><span class="pvl-n">{{ "%02d" % loop.index }}</span>{{ s.title }}</a>{% endfor %}
+      </nav>
+    </aside>
+    {% endif %}
+    <article class="pvl-content">
+      {% for s in sections %}
+      <section class="pvl-card" id="{{ s.id }}">
+        <div class="pvl-num" aria-hidden="true">{{ "%02d" % loop.index }}</div>
+        <div class="pvl-body"><h2>{{ s.title }}</h2>{{ s.html|safe }}</div>
+      </section>
+      {% endfor %}
+    </article>
+  </div>
+</div>
+<script>
+(function () {
+  var links = [].slice.call(document.querySelectorAll(".pvl-toc a"));
+  if (!links.length || !("IntersectionObserver" in window)) return;
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.classList.remove("is-active"); });
+      if (byId[e.target.id]) byId[e.target.id].classList.add("is-active");
+    });
+  }, { rootMargin: "-120px 0px -65% 0px" });
+  document.querySelectorAll(".pvl-card").forEach(function (s) { io.observe(s); });
+})();
+</script>
+{% endblock %}

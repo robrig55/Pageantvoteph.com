@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import footer_clock, contestant_img, empty %}
+{% block title %}{{ p.name }} · {{ settings.app_name }}{% endblock %}
+{% block og %}
+<meta property="og:title" content="{{ p.name }}"><meta property="og:description" content="{{ p.description or '' }}">
+<meta property="og:image" content="{{ settings.base_url }}{{ img(p.thumb_image, 'cropped', '/static/img/og-intl.jpg') }}">
+{% endblock %}
+{% block footer_clock %}{{ footer_clock(p) }}{% endblock %}
+{% block content %}
+{% include "pageants/_hero.html" %}
+{% include "_tx_banner.html" %}
+{% set owner = pg.is_owner_or_staff(p, user) %}
+{% set mf = p.category.value == "male_and_female" %}
+
+<div class="container-x py-10">
+  <div class="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-gold-100 to-gold-50 px-6 py-5 ring-1 ring-gold-200">
+    <div><p class="font-semibold">Want to compete? Join a pageant</p><p class="text-sm text-ink-soft">Find pageants open for contestants and apply on PageantCentral.</p></div>
+    <a class="btn btn-primary" href="https://pageantcentral.co" target="_blank" rel="noopener">Join a pageant →</a>
+  </div>
+
+  {% macro grid(list, label, gender=None) %}
+  <section>
+    <div class="mb-5 flex items-end justify-between">
+      <h2 class="text-2xl font-semibold">{{ label or "Contestants" }} <span class="ml-1 font-sans text-sm font-normal text-muted">{{ list|length }}</span></h2>
+      {% if owner and pg.phase(p) != "done" %}<a href="/pageants/{{ p.id }}/contestants/new{{ '?gender=' ~ gender if gender }}" class="btn btn-ghost btn-sm">+ Add</a>{% endif %}
+    </div>
+    {% if list %}
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 {{ 'lg:grid-cols-3' if mf else 'lg:grid-cols-4 xl:grid-cols-5' }}">
+      {% for c in list %}
+      <a href="/pageants/{{ p.id }}/contestants/{{ c.id }}" class="group card card-hover overflow-hidden">
+        <div class="relative aspect-[29/40] overflow-hidden bg-stone-100">
+          <img src="{{ contestant_img(c) }}" alt="{{ c.name }}" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-105">
+          {% if c.number is not none %}<span class="absolute left-2.5 top-2.5 rounded-full bg-ink/80 px-2.5 py-0.5 text-xs font-bold text-gold-200 backdrop-blur">#{{ c.number }}</span>{% endif %}
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 to-transparent px-3 pb-3 pt-10 text-white">
+            <p class="font-semibold leading-tight line-clamp-2">{{ c.name }}</p>
+            {% if c.description %}<p class="text-xs text-white/70 line-clamp-1">{{ c.description }}</p>{% endif %}
+          </div>
+        </div>
+        {% if p.show_votes or owner %}<div class="flex items-center justify-between px-3 py-2.5 text-sm"><span class="text-muted">Votes</span><span class="font-semibold tabular-nums">{{ "{:,}".format(c.votes_value) }}</span></div>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+      {{ empty(("No " ~ (label|lower ~ " " if label) ~ "contestants" ~ ("" if pg.phase(p) == "done" else " yet") ~ "."),
+               ("/pageants/%d/contestants/new"|format(p.id) ~ ("?gender=" ~ gender if gender else "")) if owner and pg.phase(p) != "done" else None, "Add a contestant") }}
+    {% endif %}
+  </section>
+  {% endmacro %}
+
+  {% if mf %}
+  <div class="grid gap-12 xl:grid-cols-2">
+    {{ grid(contestants|selectattr("gender.value", "equalto", "female")|list, "Female", "female") }}
+    {{ grid(contestants|selectattr("gender.value", "equalto", "male")|list, "Male", "male") }}
+  </div>
+  {% else %}
+    {{ grid(contestants, "") }}
+  {% endif %}
+
+  {% if contestants and p.status.value != "draft" and (p.show_rankings or owner) %}
+  <div class="mt-12 flex justify-center"><a class="btn btn-gold btn-lg" href="/pageants/{{ p.id }}/rankings">See the rankings →</a></div>
+  {% endif %}
+
+  {% set fb = pg.fb_page(p) %}
+  {% if fb %}
+  <div class="mt-12 flex justify-center"><iframe title="Facebook page" src="https://www.facebook.com/plugins/page.php?href={{ fb|urlencode }}&tabs=timeline&width=500&height=500" width="500" height="500" class="max-w-full rounded-2xl" style="border:none;overflow:hidden" loading="lazy"></iframe></div>
+  {% endif %}
+</div>
+
+{% if user and premium_pkg and not is_premium and p.allow_premium %}
+  {% with id="premium-modal", c=None, packages=[premium_pkg], methods=premium_methods, title="Premium membership", promo=None %}{% include "_checkout_modal.html" %}{% endwith %}
+{% endif %}
+
+{% if pending_deposits %}
+{# Staff only, as on Vantle: this pageant's pending Direct Deposits open in a window on arrival. #}
+{% from "admin/_deposits.html" import actions, reference_link, receipt_dialog, what, vr_date %}
+<dialog id="dd-pending" class="modal">
+  <div class="flex items-center justify-between border-b border-line px-6 py-4">
+    <div><h3 class="font-sans text-base font-semibold">Pending Direct Deposits</h3>
+      <p class="text-xs text-muted">{{ pending_deposits_total }} request{{ "" if pending_deposits_total == 1 else "s" }} waiting for approval</p></div>
+    <button type="button" class="grid size-8 place-items-center rounded-full text-muted hover:bg-stone-100 hover:text-ink" data-close aria-label="Close">✕</button>
+  </div>
+  <div class="overflow-x-auto p-4"><table class="vr-table">
+    <thead><tr><th>Email</th><th>Contestant</th><th>Reference</th><th class="vr-r">Votes</th><th class="vr-r">Amount</th><th>Date Requested</th><th></th></tr></thead>
+    <tbody>
+    {% for r in pending_deposits %}
+    <tr>
+      <td class="vr-email" title="{{ r.email }}">{{ r.email }}</td>
+      <td class="vr-clip">{% if r.contestant %}<a href="/pageants/{{ r.pageant_id }}/contestants/{{ r.contestant_id }}">{{ r.contestant.name }}</a>{% else %}—{% endif %}</td>
+      <td>{{ reference_link(r) }}</td>
+      <td class="vr-r">{{ what(r) }}</td>
+      <td class="vr-r"><span class="vr-cur">{{ r.currency }}</span> {{ "{:,.2f}".format(r.amount) }}</td>
+      <td class="vr-date">{{ vr_date(r.created_at) }}</td>
+      <td class="vr-acts">{{ actions(r, request) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if pending_deposits_total > pending_deposits|length %}<p class="mt-3 text-center text-sm text-muted">Showing the latest {{ pending_deposits|length }} of {{ pending_deposits_total }}. See all under <a class="text-gold-600 hover:underline" href="/vote-requests">Transactions &gt; Vote Requests</a>.</p>{% endif %}
+  </div>
+  <div class="flex justify-end border-t border-line px-6 py-4"><a class="btn btn-ghost btn-sm" href="/vote-requests">All vote requests</a></div>
+</dialog>
+{% for r in pending_deposits %}{{ receipt_dialog(r, request) }}{% endfor %}
+<script>(function () { var d = document.getElementById("dd-pending"); if (d && !d.open && d.showModal) d.showModal(); })();</script>
+{% endif %}
+{% endblock %}

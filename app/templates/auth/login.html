@@ -1,0 +1,8 @@
+{% extends "auth/_shell.html" %}
+{% from "auth/_login_panel.html" import login_panel %}
+{% block title %}Log in · {{ settings.app_name }}{% endblock %}
+{# Same window as the "Log in" popup (vantle.com options). Shown when JS is off, or when a page that
+   needs an account sends the visitor here (/login?next=...). #}
+{% block auth %}
+<div class="pv-login-card">{{ login_panel(request, next=next or "/", error=error, email=email, staff=staff) }}</div>
+{% endblock %}

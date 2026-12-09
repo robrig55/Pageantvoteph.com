@@ -1,0 +1,157 @@
+{# A4 "How to vote" sheet: 1240 x 1754 CSS px (210 x 297 mm), downloaded at 2x = 2480 x 3508 (300 dpi) by
+   pageants/howtovote.html with html2canvas 1.4.1. html2canvas can't draw CSS filters, gradient-clipped text or
+   object-fit, so the sheet doesn't use them. Sections the pageant has turned off (free votes, boosts, premium) are left out. #}
+{% set free = p.allow_free_votes %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How to vote · {{ p.name }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g50:#fbf7ec; --g100:#f5ecd2; --g200:#ead6a2; --g300:#ddbd6e; --g400:#cfa64a; --g500:#b88d34; --g600:#957028; --g700:#725522;
+  --ink:#0c0b0a; --paper:#faf8f4; --line:#ebe6dc; --muted:#6f685c;
+  --serif:"Playfair Display",Georgia,serif; --sans:"Inter",-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1240px;height:1754px;overflow:hidden;background:var(--paper)}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+#sheet{width:1240px;height:1754px;position:relative;display:flex;flex-direction:column;background:var(--paper)}
+
+.hero{flex:none;position:relative;color:#fff;padding:40px 64px;background:linear-gradient(180deg,#050505 0%,#0e0c08 34%,#2a200d 72%,#5e461b 100%)}
+.hero .in{display:flex;gap:52px;align-items:center}
+.hero .l{flex:1;min-width:0}
+.logo{height:34px;display:block}
+.eyebrow{margin-top:24px;font-size:20px;font-weight:700;letter-spacing:6px;text-transform:uppercase;color:var(--g300)}
+h1{margin-top:12px;font-family:var(--serif);font-weight:800;line-height:1.05;letter-spacing:-.5px}
+h1 em{display:block;font-style:italic;font-size:40px;margin-bottom:6px;color:var(--g300)}
+.ends{margin-top:22px;display:flex;align-items:center;gap:20px;padding:14px 22px;border-radius:18px;background:rgba(255,255,255,.07);border:1.5px solid rgba(221,189,110,.4)}
+.cal{flex:none;width:74px;border-radius:12px;overflow:hidden;text-align:center;background:#fff;color:var(--ink)}
+.cal .mo{display:block;background:var(--g500);color:#fff;font-size:14px;font-weight:800;letter-spacing:2px;padding:4px 0}
+.cal .dy{display:block;font-size:36px;font-weight:800;line-height:1.25}
+.ends .k{font-size:15px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--g300)}
+.ends .d{margin-top:4px;font-size:30px;font-weight:800}
+.ends .t{margin-top:2px;font-size:19px;color:#d8cfb8}
+.poster{flex:none;width:360px;height:360px;border-radius:26px;background:#1a140a center/cover no-repeat;box-shadow:0 30px 60px -20px rgba(0,0,0,.75),0 0 0 1.5px rgba(221,189,110,.35)}
+
+.band{flex:none;position:relative;background:linear-gradient(90deg,#d9b763,var(--g400) 50%,#b88d34);padding:24px 264px 24px 64px;display:flex;align-items:center;gap:22px}
+.qr{position:absolute;right:64px;top:-36px;z-index:2;width:172px;padding:14px 14px 10px;border-radius:22px;background:#fff;text-align:center;box-shadow:0 18px 40px -14px rgba(0,0,0,.55),0 0 0 2px var(--g300)}
+.qr img{display:block;width:144px;height:144px}
+.qr span{display:block;margin-top:8px;font-size:14px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--g700)}
+.band .lb{flex:none;font-size:18px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:#5a4a2a}
+.band .url{min-width:0;font-weight:800;letter-spacing:-.3px;color:var(--ink);overflow-wrap:anywhere;line-height:1.15}
+
+.body{flex:1;min-height:0;display:flex;flex-direction:column;padding:28px 64px 24px}
+.h{display:flex;align-items:baseline;gap:16px}
+.h h2{font-family:var(--serif);font-size:38px;font-weight:800;letter-spacing:-.3px}
+.h span{font-size:19px;color:var(--muted)}
+
+.steps{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.st{display:flex;gap:20px;align-items:flex-start;padding:18px 22px;border-radius:22px;background:#fff;box-shadow:0 0 0 1.5px var(--line)}
+.num{flex:none;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#ecd08a,var(--g400) 55%,var(--g600));font-family:var(--serif);font-weight:800;font-size:34px;color:var(--ink)}
+.st h3{font-size:24px;font-weight:800;letter-spacing:-.3px}
+.st p{margin-top:5px;font-size:18px;line-height:1.45;color:#4a453d;overflow-wrap:anywhere}
+.st b{color:var(--ink)}
+
+.sec2{margin-top:auto;padding-top:26px}
+.pks{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.pk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;border-radius:16px;background:#fff;box-shadow:0 0 0 1.5px var(--line)}
+.pk b{white-space:nowrap;font-family:var(--serif);font-size:30px;font-weight:800;line-height:1}
+.pk b small{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--muted);margin-left:5px;letter-spacing:1px;text-transform:uppercase}
+.pk .pr{white-space:nowrap;padding:6px 12px;border-radius:14px;background:var(--g100);font-size:16px;font-weight:800;color:var(--g700)}
+.how{margin-top:12px;font-size:17px;color:#4a453d}
+
+.duo{margin-top:auto;padding-top:24px;display:grid;grid-template-columns:1.15fr 1fr;gap:20px}
+.duo.one{grid-template-columns:1fr}
+.box{border-radius:24px;padding:22px 26px}
+.pay{background:#fff;box-shadow:0 0 0 1.5px var(--line)}
+.prem{color:#fff;background:linear-gradient(140deg,#050505 0%,#1a140a 45%,#4a3814 80%,#8a6a2a 100%)}
+.box h4{font-size:24px;font-weight:800}
+.box .big{margin-top:2px;font-family:var(--serif);font-size:21px;font-style:italic;font-weight:700;color:var(--g500)}
+.prem .big{color:var(--g300)}
+.pm{display:flex;align-items:center;gap:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.pm:last-child{border-bottom:0;padding-bottom:0}
+.pi{width:40px;height:40px;flex:none;border-radius:11px;background:var(--g50);display:flex;align-items:center;justify-content:center;font-size:20px}
+.pm b{display:block;font-size:17px}
+.pm small{display:block;margin-top:1px;font-size:13.5px;color:var(--muted)}
+.prem ul{margin-top:14px;list-style:none}
+.prem li{position:relative;padding-left:24px;margin-top:11px;font-size:17.5px;line-height:1.45;color:#e4dccb}
+.prem li:before{content:"";position:absolute;left:3px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--g400)}
+.prem li b{color:#fff}
+
+.foot{flex:none;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:20px 64px}
+.foot .brand{font-family:var(--serif);font-size:32px;font-weight:800}
+.foot .brand span{color:var(--g400)}
+.foot .tag{font-size:15px;color:#cfc4ad;margin-top:2px}
+.foot .help{text-align:right;font-size:16px;color:#cfc4ad;line-height:1.5}
+.foot .help b{color:#fff}
+</style></head>
+<body><div id="sheet">
+{% set n = p.name|length %}{% set u = vote_host|length %}
+<section class="hero">
+  <div class="in">
+    <div class="l">
+      <img class="logo" src="/static/img/pvlogo-optim.png" alt="Pageant Vote">
+      <div class="eyebrow">Voter's guide</div>
+      <h1 style="font-size:{{ 66 if n <= 28 else 58 if n <= 44 else 50 if n <= 64 else 42 }}px"><em>How to vote in</em>{{ p.name }}</h1>
+      <div class="ends">
+        <div class="cal"><span class="mo">{{ end.strftime("%b")|upper }}</span><span class="dy">{{ end.day }}</span></div>
+        <div><div class="k">Voting ends</div><div class="d">{{ end.strftime("%A, ") ~ end.day ~ end.strftime(" %B %Y") }}</div><div class="t">{{ end.strftime("%I:%M %p").lstrip("0") }} · {{ tz_short }}</div></div>
+      </div>
+    </div>
+    <div class="poster" style="background-image:url('{{ img(p.thumb_image, 'cropped', '/static/img/og-intl.jpg') }}')"></div>
+  </div>
+</section>
+
+<div class="band"><span class="lb">Vote at</span><span class="url" style="font-size:{{ [40, [24, (1300 / u)|int]|max]|min }}px">{{ vote_host }}</span>
+  <div class="qr"><img src="{{ vote_qr }}" alt="QR code: {{ vote_host }}"><span>Scan to vote</span></div></div>
+
+<div class="body">
+  <div class="h"><h2>Four easy steps</h2><span>{{ "One free vote every day" if free else "Votes are added with a Boost" }}</span></div>
+  <div class="steps">
+    <div class="st"><div class="num">1</div><div><h3>Open the voting page</h3><p>Scan the QR code, or go to <b>{{ vote_host }}</b> in your browser.</p></div></div>
+    <div class="st"><div class="num">2</div><div><h3>Log in</h3><p>Use <b>Google, Facebook or email</b>, and the same one each time so your votes stay on one account.</p></div></div>
+    {% if free %}
+    <div class="st"><div class="num">3</div><div><h3>Pick a contestant &amp; vote</h3><p>Choose from the <b>{{ count }} contestants</b> and press <b>Vote</b>.</p></div></div>
+    <div class="st"><div class="num">4</div><div><h3>Come back every day</h3><p>Your free vote resets at <b>midnight, {{ tz_short }}</b>.</p></div></div>
+    {% else %}
+    <div class="st"><div class="num">3</div><div><h3>Pick a contestant</h3><p>Choose from the <b>{{ count }} contestants</b> and open their page.</p></div></div>
+    <div class="st"><div class="num">4</div><div><h3>Boost your votes</h3><p>Press <b>⚡ Boost</b>, pick a package and pay. Votes are added once payment is confirmed.</p></div></div>
+    {% endif %}
+  </div>
+
+  {% if packages %}
+  <div class="sec2">
+    <div class="h"><h2>{{ "Want to give more votes?" if free else "Boost packages" }}</h2><span>Boost packages · {{ p.voting_currency }}</span></div>
+    <div class="pks">{% for pkg in packages %}<div class="pk"><b>{{ pkg.validity|num }}<small>votes</small></b><span class="pr">{{ p.voting_currency }} {{ pkg.price|price }}</span></div>{% endfor %}</div>
+    <div class="how">On a contestant's page, press <b>⚡ Boost</b>, pick a package and choose how to pay.</div>
+  </div>
+  {% endif %}
+
+  {% if methods or premium %}
+  <div class="duo{{ ' one' if not (methods and premium) }}">
+    {% if methods %}
+    <div class="box pay"><h4>Ways to pay</h4><div class="big">Fees differ by method</div>
+      {% for m in methods %}<div class="pm"><span class="pi">{{ {"tazapay": "📱", "paymongo": "📱", "paypal": "🅿️", "stripe": "💳", "deposit": "🏦"}.get(m.key, "💳") }}</span><div><b>{{ m.name|replace(" | ", " · ") }}</b><small>{{ m.info|replace(" | ", " · ") }}</small></div></div>{% endfor %}
+    </div>
+    {% endif %}
+    {% if premium %}
+    <div class="box prem"><h4>Premium</h4><div class="big">5 votes a day</div>
+      <ul>
+        <li><b>Five votes a day</b> in this pageant for {{ premium.validity }} days{{ ", instead of one" if free }}</li>
+        <li>Give all five to one contestant or share them out</li>
+        <li>Boosts and Premium are non-refundable</li>
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<footer class="foot">
+  <div>{% set _d = site.rsplit(".", 1) %}<div class="brand">{{ _d[0] }}<span>.{{ _d[1] }}</span></div><div class="tag">Easy · Accurate · Secure</div></div>
+  <div class="help"><b>Need a hand?</b> WhatsApp · Messenger · Instagram<br>We usually reply within a few hours.</div>
+</footer>
+</div>
+<script src="/static/js/vendor/html2canvas.min.js"></script>
+</body></html>

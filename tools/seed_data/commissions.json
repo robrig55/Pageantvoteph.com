@@ -1,0 +1,122 @@
+[
+ {
+  "currency_code": "USD",
+  "free_vote_commission": "0.0008",
+  "premium_price": "2.99",
+  "premium_commission": "1.00"
+ },
+ {
+  "currency_code": "AUD",
+  "free_vote_commission": "0.0011",
+  "premium_price": "2.99",
+  "premium_commission": "1.00"
+ },
+ {
+  "currency_code": "CAD",
+  "free_vote_commission": "0.0011",
+  "premium_price": "2.99",
+  "premium_commission": "1.00"
+ },
+ {
+  "currency_code": "EUR",
+  "free_vote_commission": "0.0007",
+  "premium_price": "2.99",
+  "premium_commission": "1.00"
+ },
+ {
+  "currency_code": "GBP",
+  "free_vote_commission": "0.0006",
+  "premium_price": "2.99",
+  "premium_commission": "1.00"
+ },
+ {
+  "currency_code": "SGD",
+  "free_vote_commission": "0.0010",
+  "premium_price": "3.99",
+  "premium_commission": "1.30"
+ },
+ {
+  "currency_code": "PHP",
+  "free_vote_commission": "0.0500",
+  "premium_price": "170.00",
+  "premium_commission": "50.00"
+ },
+ {
+  "currency_code": "ZAR",
+  "free_vote_commission": "0.0130",
+  "premium_price": "48.93",
+  "premium_commission": "16.36"
+ },
+ {
+  "currency_code": "KES",
+  "free_vote_commission": "0.1000",
+  "premium_price": "388.21",
+  "premium_commission": "129.84"
+ },
+ {
+  "currency_code": "UGX",
+  "free_vote_commission": "3.1200",
+  "premium_price": "11672.41",
+  "premium_commission": "3903.82"
+ },
+ {
+  "currency_code": "TZS",
+  "free_vote_commission": "2.1000",
+  "premium_price": "7928.60",
+  "premium_commission": "2651.71"
+ },
+ {
+  "currency_code": "BRL",
+  "free_vote_commission": "0.0041",
+  "premium_price": "15.45",
+  "premium_commission": "5.17"
+ },
+ {
+  "currency_code": "MYR",
+  "free_vote_commission": "0.0033",
+  "premium_price": "12.20",
+  "premium_commission": "4.08"
+ },
+ {
+  "currency_code": "THB",
+  "free_vote_commission": "0.0270",
+  "premium_price": "99.85",
+  "premium_commission": "33.40"
+ },
+ {
+  "currency_code": "VND",
+  "free_vote_commission": "20.7500",
+  "premium_price": "77705.62",
+  "premium_commission": "25988.50"
+ },
+ {
+  "currency_code": "IDR",
+  "free_vote_commission": "14.2400",
+  "premium_price": "53523.99",
+  "premium_commission": "17901.00"
+ },
+ {
+  "currency_code": "BWP",
+  "free_vote_commission": "0.0110",
+  "premium_price": "40.80",
+  "premium_commission": "13.65"
+ },
+ {
+  "currency_code": "NAD",
+  "free_vote_commission": "0.0130",
+  "premium_price": "48.95",
+  "premium_commission": "16.37"
+ },
+ {
+  "currency_code": "ZIG",
+  "free_vote_commission": "0.0210",
+  "premium_price": "79.65",
+  "premium_commission": "26.64"
+ },
+ {
+  "currency_code": "ZMW",
+  "free_vote_commission": "0.0160",
+  "premium_price": "58.43",
+  "premium_commission": "19.54"
+ }
+]

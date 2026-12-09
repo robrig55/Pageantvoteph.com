@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Votes inventory · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10" id="inventory">
+  <a href="/pageants/{{ p.id }}" class="text-sm text-muted hover:text-ink">← {{ p.name }}</a>
+  <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
+    <h1 class="text-3xl font-semibold sm:text-4xl">Votes inventory</h1>
+    <div class="flex flex-wrap items-center gap-2">
+      <nav class="tabs" hx-target="#inventory" hx-select="#inventory" hx-swap="outerHTML" hx-push-url="true">
+        <a href="?filter=free" class="tab {{ 'tab-active' if not bought }}">All votes</a><a href="?filter=bought" class="tab {{ 'tab-active' if bought }}">Boost purchases</a>
+      </nav>
+      <a hx-boost="false" class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/votes-inventory.csv?filter={{ 'bought' if bought else 'free' }}">Download CSV</a>
+    </div>
+  </div>
+  <div class="card mt-8 overflow-x-auto">
+  {% if bought %}
+    {% set tot = namespace(v=0, p=0) %}
+    <table class="table">
+      <thead><tr><th>Buyer</th><th>Transaction</th><th>Contestant</th><th class="!text-right">Votes</th><th class="!text-right">Price</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for t in transactions %}
+      <tr><td>{{ t.user.name if t.user else (t.email or "Guest") }}</td><td class="font-mono text-xs">{{ t.txn_id or t.reference }}</td><td>{{ t.contestant.sname if t.contestant else "" }}</td>
+        <td class="text-right tabular-nums">{{ "{:,}".format(t.quantity) }}</td><td class="text-right tabular-nums">{{ t.price|money(t.currency) }}</td><td class="whitespace-nowrap text-xs text-muted">{{ t.completed_at|dt(p) }}</td></tr>
+      {% set tot.v = tot.v + t.quantity %}{% set tot.p = tot.p + t.price %}
+      {% else %}<tr><td colspan="6" class="py-10 text-center text-muted">No boost purchases yet.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr class="bg-stone-50 font-semibold"><td colspan="3" class="px-4 py-3 text-right">Total</td><td class="px-4 py-3 text-right tabular-nums">{{ "{:,}".format(tot.v) }}</td><td class="px-4 py-3 text-right tabular-nums">{{ tot.p|money(p.voting_currency) }}</td><td></td></tr></tfoot>
+    </table>
+  {% else %}
+    {% set tot = namespace(a=0, r=0, b=0) %}
+    <table class="table">
+      <thead><tr><th>Contestant</th><th class="!text-right">Total</th><th class="!text-right">Free votes</th><th class="!text-right">Boost votes</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr><td>{{ r.c.sname }}</td><td class="text-right font-semibold tabular-nums">{{ "{:,}".format(r.total) }}</td><td class="text-right tabular-nums">{{ "{:,}".format(r.regular) }}</td><td class="text-right tabular-nums">{{ "{:,}".format(r.boost) }}</td></tr>
+      {% set tot.a = tot.a + r.total %}{% set tot.r = tot.r + r.regular %}{% set tot.b = tot.b + r.boost %}
+      {% endfor %}
+      </tbody>
+      <tfoot><tr class="bg-stone-50 font-semibold"><td class="px-4 py-3">Total</td><td class="px-4 py-3 text-right tabular-nums">{{ "{:,}".format(tot.a) }}</td><td class="px-4 py-3 text-right tabular-nums">{{ "{:,}".format(tot.r) }}</td><td class="px-4 py-3 text-right tabular-nums">{{ "{:,}".format(tot.b) }}</td></tr></tfoot>
+    </table>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

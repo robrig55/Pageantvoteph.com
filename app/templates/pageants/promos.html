@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_button, empty %}
+{% block title %}Promos · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="container-narrow py-10">
+  <a href="/pageants/{{ p.id }}" class="text-sm text-muted hover:text-ink">← {{ p.name }}</a>
+  <h1 class="mt-3 text-3xl font-semibold sm:text-4xl">Promo voting</h1>
+  <p class="mt-2 text-sm text-muted">During a promo every boost pack counts 2× or 3×. Times are in {{ pg.tz_label(p) }}.</p>
+
+  <form method="post" action="/pageants/{{ p.id }}/promos" class="card card-pad mt-8 grid gap-4">
+    {{ csrf_field(request) }}
+    {% if promo %}<input type="hidden" name="id" value="{{ promo.id }}">{% endif %}
+    <h2 class="font-sans text-base font-semibold">{{ "Edit promo" if promo else "New promo" }}</h2>
+    <div class="grid gap-4 sm:grid-cols-[1fr_1fr_8rem]">
+      <div><label class="label">Starts</label><input class="input" type="datetime-local" name="promo_start" required value="{{ pg.to_local_input(promo.promo_start, p) if promo else '' }}"></div>
+      <div><label class="label">Ends</label><input class="input" type="datetime-local" name="promo_end" required value="{{ pg.to_local_input(promo.promo_end, p) if promo else '' }}"></div>
+      <div><label class="label">Multiplier</label><select class="input" name="multiplier">{% for m in multipliers %}<option {% if promo and promo.multiplier == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="flex gap-2"><button class="btn btn-primary">{{ "Update" if promo else "Add promo" }}</button>{% if promo %}<a class="btn btn-ghost" href="/pageants/{{ p.id }}/promos">Cancel</a>{% endif %}</div>
+  </form>
+
+  <div class="mt-8">
+  {% if p.promos %}
+    {% set live = pg.active_promo(p) %}
+    <div class="card overflow-hidden"><table class="table">
+      <thead><tr><th>Starts</th><th>Ends</th><th>Multiplier</th><th></th></tr></thead>
+      <tbody>
+      {% for pr in p.promos %}
+      <tr>
+        <td>{{ pr.promo_start|dt(p, "%b %d, %Y %-I:%M%p") }}</td><td>{{ pr.promo_end|dt(p, "%b %d, %Y %-I:%M%p") }}</td>
+        <td><b>{{ pr.multiplier }}</b>{% if live and live.id == pr.id %} <span class="badge badge-red ml-1">Live</span>{% endif %}</td>
+        <td class="text-right whitespace-nowrap"><a class="btn btn-ghost btn-sm" href="?edit={{ pr.id }}">Edit</a> {{ post_button("/pageants/%d/promos"|format(p.id), "Delete", request, "btn btn-danger btn-sm", "Delete this promo?", {"id": pr.id, "delete": 1}) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}{{ empty("No promos yet.") }}{% endif %}
+  </div>
+</div>
+{% endblock %}

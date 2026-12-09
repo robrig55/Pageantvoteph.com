@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{# How to Vote (/info/how-to-vote): vantle.com/info/how-to-vote layout in PageantVote ink and gold. Reuses the Contact Us
+   hero (.pv-contact) and the FAQ accordion (.pv-faq). Steps live here (not in the content editor); only the enabled
+   flag comes from the "how-to-vote" content row. Facts to keep in sync with the code: 1 free vote a day per pageant
+   (5 for premium), boosts close 3 minutes before voting ends, payment methods = constants.PAYMENT_METHODS. #}
+{% block title %}How to Vote · {{ settings.app_name }}{% endblock %}
+{% block og %}<meta property="og:title" content="How to Vote"><meta property="og:description" content="Find out how you can support your favourite contestants on {{ settings.app_name }}."><meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">{% endblock %}
+{% block content %}
+{% set contact %}<a href="/info/contact-us">message us</a>{% endset %}
+<div class="pv-contact pv-faq pv-htv">
+  <section class="pvc-hero">
+    <div class="pvc-wrap">
+      <p class="pvc-eyebrow">Voter guide</p>
+      <h1>How to Vote</h1>
+      <p class="pvc-lead">Supporting your favourite contestant takes about a minute. Find their page, log in, vote for free or pick a boost package, and pay the way that suits you. Your votes are added to their total straight away.</p>
+      {% if not content.enabled %}<p class="mx-auto mt-5 w-fit rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">This page is disabled. Only staff can see it.</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="pvc-wrap pvh-body">
+    <div class="pvh-video">
+      <span>Watch it in 30 seconds</span>
+      <video aria-label="Demo of voting for a contestant on {{ settings.app_name }}" disablepictureinpicture loop muted playsinline
+             preload="none" poster="/static/video/pageantvote-voting-demo-poster.webp" data-lazy-autoplay>
+        <source src="/static/video/pageantvote-voting-demo.webm" type="video/webm">
+        <source src="/static/video/pageantvote-voting-demo.mp4" type="video/mp4">
+      </video>
+    </div>
+
+    <h2 class="pvh-h">Step by step</h2>
+    <ol class="pvh-steps">
+      <li>
+        <h3>Find the pageant</h3>
+        <p>Go to <a href="/current">Pageants</a> and open the competition you want to vote in. You can also use the link the pageant organiser or contestant shared with you.</p>
+      </li>
+      <li>
+        <h3>Choose your contestant</h3>
+        <p>Tap the contestant’s photo to open their page. You’ll see their number, country or school, and how many votes they have right now.</p>
+      </li>
+      <li>
+        <h3>Log in</h3>
+        <p>Tap <span class="pvh-pill ink">Log in to vote</span> and continue with your <b>email address</b>, or with <b>Google</b> or <b>Facebook</b> where shown. A new account is created the first time. After you log in, the button changes to <span class="pvh-pill green">Vote</span>.</p>
+      </li>
+      <li>
+        <h3>Vote free, or boost</h3>
+        <p>Tap <span class="pvh-pill green">Vote</span> to use your free vote: one a day per pageant, or five a day with <a href="/info/premium-membership">Premium</a>.</p>
+        <p>Want to send more? Tap <span class="pvh-pill gold">⚡ Boost</span> and choose a vote package. Packages and prices are set by each pageant, and bigger packages give more votes for your money.</p>
+      </li>
+      <li>
+        <h3>Choose how to pay</h3>
+        <p>Select the payment method that works for you:</p>
+        <div class="pvh-pay">
+          {% for code, m in methods.items() %}
+          <div><img src="/static/img/methods/{{ code }}.png" alt="" loading="lazy" decoding="async"><span><b>{{ m.name }}</b><small>{{ m.info|replace(" | ", ", ") }}</small></span></div>
+          {% endfor %}
+        </div>
+        <p class="pvh-note">Methods shown depend on the pageant and its currency. Fees can differ between payment methods, and the total is shown before you pay.</p>
+      </li>
+      <li>
+        <h3>Pay and you’re done</h3>
+        <p>Tap <span class="pvh-pill green">Continue to payment</span> and finish checkout. Your votes are added to the contestant as soon as the payment is confirmed. Check the pageant’s <span class="pvh-pill gold">Rankings</span> to see where they stand.</p>
+      </li>
+    </ol>
+
+    <h2 class="pvh-h">Tips</h2>
+    <div class="pvh-tips">
+      <div><b>Don’t leave it to the last minute</b><p>Boosts close 3 minutes before voting ends, and some payments take a while to confirm.</p></div>
+      <div><b>Come back every day</b><p>Your free vote resets at midnight in the pageant’s own time zone.</p></div>
+      <div><b>Share the love</b><p>Use the share buttons on the contestant’s page to ask friends and family to vote too.</p></div>
+    </div>
+
+    <h2 class="pvh-h">Common questions</h2>
+    <div class="pvh-faq">
+      <details><summary>Why can’t I vote?</summary>
+        <p>You need to be logged in and have a verified email address. If you’ve already used today’s free vote, come back tomorrow or send more with a boost. See the <a href="/info/faq">FAQ</a> for other reasons.</p></details>
+      <details><summary>Can I vote for more than one contestant?</summary>
+        <p>Yes. Open each contestant’s page and vote for them separately.</p></details>
+      <details><summary>PayPal rejected my card. What now?</summary>
+        <p>PayPal sometimes blocks payments for security reasons. Try another method, such as Stripe or Tazapay, or check with your bank. You can also {{ contact }} and we’ll help.</p></details>
+      <details><summary>My votes didn’t show up.</summary>
+        <p>Card and e-wallet payments are usually instant. Direct deposits are checked by hand and can take a few hours. If you still don’t see them, {{ contact }} with your payment confirmation, your email address and the contestant’s name.</p></details>
+    </div>
+
+    <div class="pvf-help">
+      <div>
+        <h2>Ready to vote?</h2>
+        <p>Find your favourite contestant now.</p>
+      </div>
+      <a href="/current" class="pvc-submit">Browse pageants</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

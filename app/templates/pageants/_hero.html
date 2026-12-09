@@ -1,0 +1,106 @@
+{# Pageant hero: thumbnail as header (the square thumbnail is the pageant page header; on mobile it shows first, above the title), title, dates, countdown, share, organizer controls. Needs p, request, user. #}
+{% from "_macros.html" import countdown, post_button, phase_badge %}
+{% set owner = pg.is_owner_or_staff(p, user) %}
+{% set promo = pg.active_promo(p) %}
+{% set ph = pg.phase(p) %}
+{% set thumbnail_as_header = p.thumb_image %}
+<section class="relative overflow-hidden bg-ink text-white">
+  {% if thumbnail_as_header %}
+  <img src="{{ img(thumbnail_as_header) }}" alt="" class="absolute inset-0 size-full scale-110 object-cover opacity-40 blur-2xl">
+  {% endif %}
+  <div class="absolute inset-0 bg-gradient-to-b from-ink/40 via-ink/70 to-ink"></div>
+  <div class="container-x relative py-10 sm:py-14">
+    <div class="grid items-center gap-8 {{ 'lg:grid-cols-[1.1fr_1fr]' if thumbnail_as_header }}">
+      {% if thumbnail_as_header %}
+      <img src="{{ img(thumbnail_as_header, 'cropped') }}" alt="{{ p.name }}" width="1000" height="1000" class="mx-auto aspect-square w-full max-w-md rounded-2xl object-cover shadow-lift ring-1 ring-white/10 lg:order-last lg:max-w-none">
+      {% endif %}
+      <div class="animate-fade-up">
+        <div class="flex flex-wrap items-center gap-2">
+          {{ phase_badge(p) }}
+          {% if p.status.value != "published" %}<span class="badge badge-red">{{ p.status.value|title }}</span>{% endif %}
+          {% if promo %}<span class="badge bg-red-500/90 text-white ring-red-400">{{ promo.multiplier|upper }} promo voting</span>{% endif %}
+        </div>
+        <h1 class="mt-4 text-3xl font-semibold leading-tight sm:text-5xl"><a href="/pageants/{{ p.id }}" class="hover:text-gold-200">{{ p.name }}</a></h1>
+        {% if p.description %}<p class="mt-3 max-w-2xl whitespace-pre-line text-sm text-white/70 sm:text-base">{{ p.description }}</p>{% endif %}
+        <dl class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/70">
+          <div class="flex items-center gap-1.5"><dt class="sr-only">Voting</dt>🗓 <dd>{{ p.voting_start|dt(p, "%b %d, %Y %-I:%M%p") }} – {{ p.voting_end|dt(p, "%b %d, %Y %-I:%M%p") }}</dd></div>
+          <div class="flex items-center gap-1.5"><dt class="sr-only">Timezone</dt>🕒 <dd><a href="/pageants/{{ p.id }}/clock" class="hover:underline">{{ pg.tz_label(p) }}</a></dd></div>
+          {% if pg.location(p) %}<div class="flex items-center gap-1.5"><dt class="sr-only">Location</dt>📍 <dd>{{ pg.location(p) }}</dd></div>{% endif %}
+          {% if user and user.is_staff %}<div class="flex items-center gap-1.5"><dt class="sr-only">Organizer</dt>👤 <dd><a href="/users/{{ p.user_id }}" class="hover:underline">{{ p.user.name }}</a></dd></div>{% endif %}
+        </dl>
+        {% if p.status.value == "published" and ph != "done" %}
+        <div class="mt-6">
+          <p class="mb-2 text-xs font-medium uppercase tracking-wider text-white/50">{{ "Voting starts in" if ph == "upcoming" else "Voting ends in" }}</p>
+          {{ countdown(pg.seconds_remaining(p), True, True) }}
+        </div>
+        {% endif %}
+        {% if promo %}<p class="mt-4 text-sm text-red-200">Boost packs count {{ promo.multiplier_value }}× until {{ promo.promo_end|dt(p, "%b %d, %-I:%M%p") }}.</p>{% endif %}
+        {% if p.status.value == "published" %}
+        {% set share_url = settings.base_url ~ "/pageants/" ~ p.id %}
+        {% set u = share_url|urlencode %}
+        {% set t = (p.name ~ " @ Pageant Vote PH")|urlencode %}
+        <div class="mt-6">
+          <p class="mb-2 text-xs font-medium uppercase tracking-wider text-white/50">Share this pageant with:</p>
+          <div class="flex flex-wrap items-center gap-1.5">
+            {% for site, label, href in [
+              ("facebook", "Facebook", "https://www.facebook.com/sharer/sharer.php?u=" ~ u),
+              ("whatsapp", "WhatsApp", "https://wa.me/?text=" ~ t ~ "%20" ~ u),
+              ("twitter", "X (Twitter)", "https://twitter.com/intent/tweet?url=" ~ u ~ "&text=" ~ t ~ ""),
+              ("weibo", "Sina Weibo", "https://service.weibo.com/share/share.php?url=" ~ u ~ "&title=" ~ t),
+              ("telegram", "Telegram", "https://t.me/share/url?url=" ~ u ~ "&text=" ~ t),
+            ] %}
+            <a hx-boost="false" target="_blank" rel="nofollow noopener" href="{{ href }}" title="Share to {{ label }}" class="transition hover:scale-110"><img src="/static/img/social/{{ site }}.svg" alt="{{ label }}" width="35" height="35"></a>
+            {% endfor %}
+            <button type="button" data-copy="{{ share_url }}" data-copy-msg="Link copied. Paste it into WeChat to share." title="Share to WeChat" class="transition hover:scale-110"><img src="/static/img/social/wechat.svg" alt="WeChat" width="35" height="35"></button>
+            <a hx-boost="false" rel="nofollow" href="mailto:?subject={{ t }}&body={{ u }}" title="Share by email" class="transition hover:scale-110"><img src="/static/img/social/email.svg" alt="Email" width="35" height="35"></a>
+            <button type="button" data-copy="{{ pv1_link(p) or share_url }}" title="Copy the link to this pageant" class="btn btn-gold btn-sm ml-1">Share Link</button>
+          </div>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          {% if p.join_url %}<a hx-boost="false" class="btn btn-gold btn-sm" href="{{ p.join_url }}" target="_blank" rel="noopener">Join this pageant</a>{% endif %}
+          <a hx-boost="false" class="btn btn-dark-ghost btn-sm" href="/pageants/{{ p.id }}/howtovote">How to vote</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if owner %}
+<div class="border-b border-line bg-white">
+  <div class="container-x flex flex-wrap items-center gap-2 py-3">
+    {# Manage buttons centered between two equal flex-1 sides; Publish/Unpublish/Delete on the far right (user, 2026-12-09) #}
+    <div class="hidden flex-1 lg:block"></div>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+    <span class="mr-2 text-xs font-semibold uppercase tracking-wider text-muted">Manage</span>
+    <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/edit">Edit</a>
+    <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/contestants/new">Add contestant</a>
+    <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/promos">Promos</a>
+    {% if ph != "upcoming" %}<a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/infograph">Infograph</a>{% endif %}
+    <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/votes-inventory">Votes inventory</a>
+    {% if user.is_staff %}
+      <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/history">History</a>
+      <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/summary">Summary</a>
+      {{ post_button("/pageants/%d/block-voters"|format(p.id), "Block voters", request, "btn btn-danger btn-sm", "Block all non-premium voters of all contestants?") }}
+    {% endif %}
+    </div>
+    <span class="flex flex-1 justify-end gap-2">
+      {% if p.status.value == "published" %}
+        {{ post_button("/pageants/%d/unpublish"|format(p.id), "Unpublish", request, "btn btn-danger btn-sm", "Unpublish this pageant? It will be hidden from other users.") }}
+      {% else %}
+        {{ post_button("/pageants/%d/publish"|format(p.id), "Publish", request, "btn btn-vote btn-sm", "Publish this pageant? Anyone will be able to view it.") }}
+        {{ post_button("/pageants/%d/delete"|format(p.id), "Delete", request, "btn btn-danger btn-sm", "Delete this pageant and everything in it?") }}
+      {% endif %}
+    </span>
+  </div>
+  <div class="container-x flex flex-wrap gap-1.5 pb-3">
+    <span class="badge badge-gray">{{ p.voting_currency }}</span>
+    <span class="badge badge-gray">{{ pg.category_label(p) }}</span>
+    <span class="badge {{ 'badge-gray' if p.show_votes else 'badge-amber' }}">Votes {{ "visible" if p.show_votes else "hidden" }}</span>
+    <span class="badge {{ 'badge-gray' if p.show_rankings else 'badge-amber' }}">Rankings {{ "visible" if p.show_rankings else "hidden" }}</span>
+    <span class="badge {{ 'badge-gray' if p.allow_free_votes else 'badge-amber' }}">Free votes {{ "on" if p.allow_free_votes else "off" }}</span>
+    <span class="badge {{ 'badge-gray' if p.allow_premium else 'badge-amber' }}">Premium {{ "on" if p.allow_premium else "off" }}</span>
+    <span class="badge {{ 'badge-gray' if p.boost_votes else 'badge-amber' }}">Boosts {{ "on" if p.boost_votes else "off" }}</span>
+  </div>
+</div>
+{% endif %}

@@ -1,0 +1,48 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import empty %}
+{% from "admin/_deposits.html" import actions, status_switch, reference_link, receipt_dialog, vr_date %}
+{% block title %}Vote Requests · Back office{% endblock %}
+{% block admin %}
+{# The same table as vantle.com/transactions/vote_requests (styles: .vr-* in app.css):
+   Email | Pageant - Contestant | Reference (opens the receipt) | Amount | Status (click to flip a decided one) |
+   Date Requested | Date Approved | Approve | Reject. 25 a page, newest first. #}
+<div class="rounded-2xl bg-white px-[22px] pt-[22px] pb-[10px] shadow-sm ring-1 ring-line">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-semibold">Vote Requests</h1>
+    {% with placeholder="Search Vote Request", include=None %}{% include "admin/_search.html" %}{% endwith %}
+  </div>
+  <div id="list" class="mt-5">
+    {% if page.items %}
+    <p class="mb-2.5 text-center text-[13px] text-[#666]">Displaying vote requests <b>{{ (page.page - 1) * 25 + 1 }} - {{ (page.page - 1) * 25 + page.items|length }}</b> of <b>{{ page.total }}</b> in total</p>
+    <div class="overflow-x-auto"><table class="vr-table">
+      <thead><tr>
+        <th>Email</th><th>Pageant - Contestant</th><th class="vr-sort">Reference</th><th class="vr-sort vr-c">Amount</th>
+        <th class="vr-sort vr-c">Status</th><th class="vr-sort vr-c">Date Requested</th><th class="vr-c">Date Approved</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for r in page.items %}
+      <tr>
+        <td class="vr-email" title="{{ r.email }}">{{ r.email }}</td>
+        <td class="vr-clip" title="{{ r.pageant.name }}{{ ' - ' ~ r.contestant.name if r.contestant else '' }}"><a href="/pageants/{{ r.pageant_id }}">{{ r.pageant.name }}</a>{% if r.contestant %} - <a href="/pageants/{{ r.pageant_id }}/contestants/{{ r.contestant_id }}">{{ r.contestant.name }}</a>{% endif %}</td>
+        <td class="vr-c">{{ reference_link(r) }}</td>
+        <td class="vr-r"><span class="vr-cur">{{ r.currency }}</span> {{ "{:,.2f}".format(r.amount) }}</td>
+        <td class="vr-c">{{ status_switch(r, request) }}</td>
+        <td class="vr-c vr-date">{{ vr_date(r.created_at) }}</td>
+        <td class="vr-c vr-date">{{ vr_date(r.decided_at) if r.status.value == "approved" else "" }}</td>
+        <td class="vr-c vr-acts">{{ actions(r, request) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if page.pages > 1 %}
+    <nav class="vr-pager" aria-label="Pagination" hx-target="#list" hx-select="#list" hx-swap="outerHTML show:top">
+      {% if page.page > 1 %}<a href="{{ page.url(request, page.page - 1) }}">&lsaquo; Prev</a>{% else %}<span class="is-off">&lsaquo; Prev</span>{% endif %}
+      <span class="is-current">{{ page.page }} / {{ page.pages }}</span>
+      {% if page.page < page.pages %}<a href="{{ page.url(request, page.page + 1) }}">Next &rsaquo;</a>{% else %}<span class="is-off">Next &rsaquo;</span>{% endif %}
+    </nav>
+    {% endif %}
+    {% for r in page.items %}{{ receipt_dialog(r, request) }}{% endfor %}
+    {% else %}{{ empty("No vote requests match your search." if q else "No vote requests yet.") }}{% endif %}
+  </div>
+</div>
+{% endblock %}

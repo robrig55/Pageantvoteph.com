@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pageant_card, pageant_row %}
+{% block content %}
+{% set nav = site_nav() %}
+{% set setup_url = "/pageants/new" %}
+
+{# ---------- hero ---------- #}
+<section class="relative overflow-hidden bg-ink text-white">
+  {% if carousel %}
+  <div class="absolute inset-0" data-carousel aria-hidden="true">
+    {% for item in carousel %}
+    <img data-slide src="{{ img(item.image) }}" alt="" class="absolute inset-0 size-full object-cover transition-opacity duration-1000 {{ 'opacity-100' if loop.first else 'opacity-0' }}">
+    {% endfor %}
+  </div>
+  <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/80 to-ink/20"></div>
+  {% else %}
+  <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,var(--color-gold-700),transparent_60%)] opacity-60"></div>
+  {% endif %}
+  <div class="container-x relative grid min-h-[30rem] items-center py-20 lg:min-h-[36rem]">
+    <div class="max-w-xl animate-fade-up">
+      <p class="eyebrow text-gold-300">Online pageant voting · Philippines</p>
+      <h1 class="mt-4 text-4xl font-semibold leading-[1.05] sm:text-6xl">Every vote,<br><span class="text-gold-300">beautifully counted.</span></h1>
+      <p class="mt-5 text-base text-white/75 sm:text-lg">Support your favorite candidates in pageants across the Philippines, or launch voting for your own competition in minutes. Pay with GCash, Maya, cards or PayPal.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/current" class="btn btn-gold btn-lg">Browse pageants</a>
+        {% if not (user and user.blocked) %}<a href="{{ setup_url }}" class="btn btn-dark-ghost btn-lg">Set up voting</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- feature cards ---------- #}
+{% if cards %}
+{# Phones: the cards scroll sideways on their own (vantle.com): four copies of the set, the track slides by one set and loops.
+   md and up: only the first set shows, as the grid. #}
+<section class="border-b border-line bg-white">
+  <div class="container-x py-6 max-md:px-2.5 max-md:py-3.5">
+    <div class="pv-cards-scroller">
+      <div class="pv-cards-track">
+        {% for copy in range(4) %}
+        <div class="pv-cards-set" {% if copy %}aria-hidden="true"{% endif %}>
+          {% for c in cards %}
+            {% if c.link_url %}<a href="{{ c.link_url }}" class="pv-cards-card card-hover" {% if copy %}tabindex="-1"{% endif %}><img src="{{ img(c.image) }}" alt="{{ (c.title or '') if not copy else '' }}" loading="lazy"></a>
+            {% else %}<div class="pv-cards-card"><img src="{{ img(c.image) }}" alt="{{ (c.title or '') if not copy else '' }}" loading="lazy"></div>{% endif %}
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ---------- current pageants (vantle.com layout: two columns of horizontal cards) ---------- #}
+<section class="bg-gold-50/40 py-16">
+  <div class="mx-auto max-w-5xl px-4 sm:px-6">
+    <div class="flex items-end justify-between gap-4">
+      <div><span class="pill-eyebrow">Vote now</span><h2 class="section-title mt-3">Current Pageants</h2></div>
+      <a href="/current" class="btn btn-ghost btn-sm">View all →</a>
+    </div>
+    {% if current %}
+    <div class="mt-8 grid gap-4 md:grid-cols-2">{% for p in current %}{{ pageant_row(p, home=True) }}{% endfor %}</div>
+    {% else %}
+    <div class="mt-8 card card-pad text-center text-sm text-muted">No pageants are voting right now. Check back soon.</div>
+    {% endif %}
+  </div>
+</section>
+
+{# ---------- past pageants marquee (vantle.com layout: small framed logo tiles) ---------- #}
+{% if past_rows %}
+<section class="overflow-hidden py-16">
+  <div class="mx-auto flex max-w-5xl items-end justify-between gap-4 px-4 sm:px-6">
+    <div><span class="pill-eyebrow">Hall of fame</span><h2 class="section-title mt-3">Past Pageants</h2></div>
+    <a href="/past" class="btn btn-ghost btn-sm">View all →</a>
+  </div>
+  <div class="mt-8 grid gap-4">
+    {% for row in past_rows %}
+    <div class="marquee overflow-hidden py-1.5">
+      <div class="marquee-track flex w-max gap-7 pr-7 {{ 'reverse' if row.direction == 'left' }}">
+        {% for copy in range(2) %}{% for p in row.pageants %}
+        <a href="/pageants/{{ p.id }}" title="{{ p.name }}" {% if copy %}aria-hidden="true" tabindex="-1"{% endif %} class="past-tile">
+          <img src="{{ img(p.thumb_image, 'cropped', '/static/img/default_thumb.jpg') }}" alt="{{ p.name if not copy else '' }}" loading="lazy">
+        </a>
+        {% endfor %}{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ---------- payment methods ---------- #}
+<section class="border-y border-line bg-white py-16">
+  <div class="container-x">
+    <div class="max-w-2xl"><p class="eyebrow">Pay your way</p><h2 class="section-title mt-1">Localized payment methods</h2>
+      <p class="mt-3 text-sm text-muted">Fans pay with the wallets and cards they already use.</p></div>
+    {% set methods = [('31','UPI'),('32','PayNow'),('33','DANA'),('34','DOKU'),('35','LinkAja'),('36','QRIS'),('37','ShopeePay'),('38','FPX'),('39','GrabPay'),('40','Maya'),('41','LINE Pay'),('42','PromptPay'),('43','TrueMoney'),('44','Mobile wallet'),('45','Airtel Money'),('46','M-PESA'),('47','Tigo Pesa'),('48','MTN'),('49','PayID'),('50','Visa'),('51','Mastercard'),('52','Mixx by Yas')] %}
+    <div class="mt-8 grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-11">
+      {% for n, name in methods %}<div class="grid h-16 place-items-center rounded-xl bg-paper p-2 ring-1 ring-line" title="{{ name }}"><img src="/static/img/payment_methods/{{ n }}.png" alt="{{ name }}" loading="lazy" class="max-h-10 object-contain"></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ---------- why PageantVote: rotating globe + stats + feature cards (vantle.com layout, PageantVote gold) ---------- #}
+<section aria-label="Why Pageant Vote PH" class="pv-globe">
+  <canvas aria-hidden="true" class="pv-globe-canvas" data-pv-globe></canvas>
+  <div class="pv-globe-glow pv-globe-glow-left"></div>
+  <div class="pv-globe-glow pv-globe-glow-right"></div>
+  <div class="pv-globe-inner">
+    <div class="pv-globe-intro">
+      <h2>The Trusted Choice for Pageant Voting <span>in the Philippines</span></h2>
+      <p class="pv-globe-lead">From online voting to secure payments and real-time results, Pageant Vote PH gives pageant organizers reliable, transparent, and easy-to-use tools.</p>
+    </div>
+    <div class="pv-globe-stats">
+      {% for key, label in [("provinces", "Provinces"), ("pageants", "Pageants"), ("users", "Users"), ("votes", "Votes")] %}
+      <div class="pv-globe-stat"><strong data-count="{{ stats[key]|int }}">{{ "{:,}".format(stats[key]|int) }}</strong><span>{{ label }}</span></div>
+      {% endfor %}
+    </div>
+    <div class="pv-globe-cards">
+      <div class="pv-globe-card">
+        <svg aria-hidden="true" class="pv-globe-icon" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="pvg-a" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#f5ecd2"/><stop offset="1" stop-color="#cfa64a"/></linearGradient></defs><g stroke="url(#pvg-a)" stroke-width="2" stroke-linejoin="round"><rect x="6" y="6" width="14" height="14"/><rect x="28" y="6" width="14" height="14"/><rect x="28" y="28" width="14" height="14"/><rect x="6" y="28" width="14" height="14"/></g></svg>
+        <div><h3>Seamless All-in-One Voting</h3><p>One platform for online voting, payments, rankings, and contestant pages, simplifying every event.</p></div>
+      </div>
+      <div class="pv-globe-card">
+        <svg aria-hidden="true" class="pv-globe-icon" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="pvg-b" x1="8" y1="4" x2="40" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#f5ecd2"/><stop offset="1" stop-color="#cfa64a"/></linearGradient></defs><path d="M24 44s16-8 16-20V10L24 4 8 10v14c0 12 16 20 16 20Z" stroke="url(#pvg-b)" stroke-width="2" stroke-linejoin="round"/></svg>
+        <div><h3>Secure &amp; Transparent Results</h3><p>Verified votes and protected payments, with standards that keep every count fair.</p></div>
+      </div>
+      <div class="pv-globe-card">
+        <svg aria-hidden="true" class="pv-globe-icon" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="pvg-c" x1="2" y1="6" x2="46" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#f5ecd2"/><stop offset="1" stop-color="#cfa64a"/></linearGradient></defs><g stroke="url(#pvg-c)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M34 42v-4a8 8 0 0 0-8-8H10a8 8 0 0 0-8 8v4"/><circle cx="18" cy="14" r="8"/><path d="M46 42v-4a8 8 0 0 0-6-7.74"/><path d="M32 6.26a8 8 0 0 1 0 15.5"/></g></svg>
+        <div><h3>Fan-Centric Experience</h3><p>Built to boost engagement, excitement, and support for every contestant and their fans.</p></div>
+      </div>
+      <div class="pv-globe-card">
+        <svg aria-hidden="true" class="pv-globe-icon" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="pvg-d" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#f5ecd2"/><stop offset="1" stop-color="#cfa64a"/></linearGradient></defs><g stroke="url(#pvg-d)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M42.42 31.78A20 20 0 1 1 16 5.66"/><path d="M44 24A20 20 0 0 0 24 4v20h20Z"/></g></svg>
+        <div><h3>Real-Time Insights</h3><p>Live rankings and vote data help organizers make smarter decisions throughout the event.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ---------- CTA ---------- #}
+{% include "_cta.html" %}
+{% endblock %}
+{% block scripts %}<script src="{{ static('js/globe.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,60 @@
+{% from "_macros.html" import contestant_img %}
+{% set bgn = d.get("background", "1") if d.get("background", "1") in ["1","2","3","4","5","6","7","8","9","10"] else "1" %}
+{% set folder = "winner_new" if "winner_new" in category else ("top_cat_new" if category.startswith("top_cat") else ("top_all_new" if category == "top_all_new" else "blank")) %}
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inria+Serif:wght@700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;padding:0;width:1080px;height:1350px;overflow:hidden;background:#000}
+  #board{position:relative;width:1080px;height:1350px;background:url('/static/img/infograph/{{ folder }}/{{ bgn }}.jpg') center/cover no-repeat;font-family:Inter,'Trebuchet MS',sans-serif;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.9)}
+  .thumb{position:absolute;top:50px;left:50%;transform:translateX(-50%);height:110px;border-radius:10px}
+  .head{position:absolute;top:{{ 180 if p.thumb_image else 70 }}px;left:40px;right:40px;text-align:center}
+  .head .h{font-size:44px;font-family:'Inria Serif',serif;color:{{ d.get('header_color', '#debc4e') }}}
+  .head .t{font-size:42px;font-weight:700;color:{{ d.get('title_color', '#debc4e') }};letter-spacing:1px}
+  .head .s{font-size:30px;color:{{ d.get('subtitle_color', '#ffffff') }};white-space:pre-line;margin-top:6px}
+  .nm{color:{{ d.get('name_color', '#ffffff') }};font-weight:700}
+  .ds{color:{{ d.get('desc_color', '#ffffff') }};font-size:.8em}
+  .vt{color:{{ d.get('votes_color', '#ffffff') }}}
+  .ts{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:20px;color:{{ d.get('timestamp_color', '#debc4e') }}}
+  .winner{position:absolute;top:520px;left:0;right:0;text-align:center}
+  .winner img{width:430px;height:560px;object-fit:cover;border-radius:16px;border:6px solid #debc4e;margin:0 auto;display:block}
+  .winner .nm{font-size:48px;margin-top:20px}.winner .vt{font-size:28px}
+  .grid{position:absolute;top:470px;left:50px;right:50px;display:grid;gap:18px}
+  .cell{text-align:center}.cell img{width:100%;aspect-ratio:29/40;object-fit:cover;border-radius:10px;border:3px solid #debc4e}
+  .cell .nm{font-size:22px;margin-top:6px}.cell .vt{font-size:18px}
+  .rk{display:inline-block;background:#debc4e;color:#1a1407;text-shadow:none;border-radius:999px;padding:0 12px;font-weight:800;font-size:18px}
+  .cols{position:absolute;top:440px;left:40px;right:40px;display:grid;grid-template-columns:1fr 1fr;gap:30px}
+  .cols h3{text-align:center;font-size:32px;margin:0 0 10px;color:#debc4e;font-family:'Inria Serif',serif}
+  .line{display:flex;align-items:center;gap:12px;margin-bottom:12px}.line img{width:96px;height:130px;object-fit:cover;border-radius:8px;border:2px solid #debc4e}
+  .line .nm{font-size:22px}.line .vt{font-size:18px}
+</style>
+<script src="/static/js/vendor/html2canvas.min.js"></script>
+</head><body>
+<div id="board">
+  {% if p.thumb_image %}<img class="thumb" src="{{ img(p.thumb_image, 'small') }}" alt="">{% endif %}
+  <div class="head">
+    {% if "winner" in category and "_new" not in category %}<div class="h">{{ d.get("header", "Congratulations!") }}</div>{% endif %}
+    <div class="t">{{ d.get("title", p.name) }}</div>
+    <div class="s">{{ d.get("subtitle", "") }}</div>
+  </div>
+  {% if "winner" in category %}
+    {% if winner %}
+    <div class="winner"><img src="{{ contestant_img(winner, 'full') }}" alt="">
+      <div class="nm">{{ winner.name }}</div>{% if winner.description %}<div class="ds">{{ winner.description }}</div>{% endif %}
+      <div class="vt">{{ winner.votes_value|int }} VOTES</div></div>
+    {% else %}<div class="winner"><div class="nm">No votes yet</div></div>{% endif %}
+  {% elif category == "top_all_new" %}
+    <div class="cols">
+      {% for label, list in [("Male", ranking_m), ("Female", ranking_f)] %}
+      <div><h3>{{ label }}</h3>{% for c in list %}<div class="line"><span class="rk">{{ loop.index }}</span><img src="{{ contestant_img(c) }}" alt=""><div><div class="nm">{{ c.name }}</div><div class="vt">{{ c.votes_value|int }} votes</div></div></div>{% endfor %}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% set n = ranking|length %}
+    <div class="grid" style="grid-template-columns:repeat({{ 3 if n == 9 or n <= 3 else (4 if n in [4,7,8] else 5) }},1fr){% if n <= 3 %};left:{{ 300 - n*70 }}px;right:{{ 300 - n*70 }}px{% endif %}">
+      {% for c in ranking %}<div class="cell"><img src="{{ contestant_img(c) }}" alt=""><span class="rk">{{ loop.index }}</span><div class="nm">{{ c.name }}</div><div class="vt">{{ c.votes_value|int }} votes</div></div>{% else %}<div class="cell nm">No votes yet</div>{% endfor %}
+    </div>
+  {% endif %}
+  <div class="ts">{{ now_local.strftime("As of %B %d, %Y %I:%M %p") }} · {{ pg.tz_label(p) }} · {{ settings.base_url.split("//")[-1] }}</div>
+</div>
+</body></html>

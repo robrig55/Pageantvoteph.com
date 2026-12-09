@@ -1,0 +1,17 @@
+{% extends "auth/_shell.html" %}
+{% from "_macros.html" import errors_box %}
+{% block title %}Reset password · {{ settings.app_name }}{% endblock %}
+{% block auth %}
+<h1 class="text-3xl font-semibold">Set a new password</h1>
+{% if error %}<div class="mt-4">{{ errors_box([error]) }}</div>{% else %}<p class="mt-2 text-sm text-muted">If an account exists for that email, a 6-digit code is on its way.</p>{% endif %}
+<form method="post" action="/reset" class="mt-6 grid gap-4">
+  {{ csrf_field(request) }}
+  <div><label class="label">Email</label><input class="input" type="email" name="email" required value="{{ email }}" autocomplete="email"></div>
+  <div><label class="label">Code</label><input class="input font-mono tracking-widest" type="text" name="code" inputmode="numeric" required autocomplete="one-time-code"></div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><label class="label">New password</label><input class="input" type="password" name="password" required minlength="8" autocomplete="new-password"></div>
+    <div><label class="label">Confirm</label><input class="input" type="password" name="password_confirmation" required minlength="8" autocomplete="new-password"></div>
+  </div>
+  <button class="btn btn-primary btn-lg w-full" data-busy="Saving…">Change password</button>
+</form>
+{% endblock %}

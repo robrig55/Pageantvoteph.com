@@ -1,0 +1,14 @@
+{% extends "auth/_shell.html" %}
+{% block title %}Forgot password · {{ settings.app_name }}{% endblock %}
+{% block auth %}
+<h1 class="text-3xl font-semibold">Forgot your password?</h1>
+<p class="mt-2 text-sm text-muted">Enter your email and we'll send you a code to set a new one.</p>
+{% from "_macros.html" import errors_box %}
+{% if error %}<div class="mt-4">{{ errors_box([error]) }}</div>{% endif %}
+<form method="post" action="/forgot" class="mt-6 grid gap-4" data-recaptcha="PASSWORD_RESET">
+  {{ csrf_field(request) }}
+  <div><label class="label">Email</label><input class="input" type="email" name="email" value="{{ email or '' }}" required autofocus autocomplete="email"></div>
+  <button class="btn btn-primary btn-lg w-full" data-busy="Sending…">Send reset code</button>
+</form>
+<p class="mt-5 text-center text-sm text-muted"><a href="/login" class="hover:underline">Back to log in</a></p>
+{% endblock %}

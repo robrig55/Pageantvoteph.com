@@ -1,0 +1,50 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pagination, post_button, status_badge, empty %}
+{% block title %}Transactions · Back office{% endblock %}
+{% block admin %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-3xl font-semibold">Transactions</h1>
+  <div class="flex flex-wrap items-center gap-2">
+    <nav class="tabs" id="kind-tabs" hx-target="#list" hx-select="#list" hx-swap="outerHTML" hx-push-url="true">
+      {% for k, label in [("boost", "Boosts"), ("premium", "Premium"), ("all", "All")] %}<a href="?kind={{ k }}{{ '&q=' ~ q if q }}" class="tab {{ 'tab-active' if kind == k }}">{{ label }}</a>{% endfor %}
+    </nav>
+    <span id="kind-field"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ dir }}"></span>
+    {% with placeholder="Search voter, pageant, contestant, transaction", include="#kind-field input" %}{% include "admin/_search.html" %}{% endwith %}
+  </div>
+</div>
+<div id="list" class="mt-6">
+  {% macro sort_th(key, label, cls="") %}{% set on = sort == key %}{% set next_dir = "asc" if on and dir == "desc" else "desc" %}
+  <th class="{{ cls }}"><a href="?kind={{ kind }}&sort={{ key }}&dir={{ next_dir }}{{ '&q=' ~ q|urlencode if q }}" class="inline-flex items-center gap-1 hover:text-ink {{ 'text-ink' if on }}">{{ label }}{% if on %}<span aria-hidden="true">{{ "▲" if dir == "asc" else "▼" }}</span>{% endif %}</a></th>
+  {% endmacro %}
+  {% if page.items %}
+  {% set noun = {"boost": "boost votes", "premium": "premium purchases"}.get(kind, "transactions") %}
+  {% set first = (page.page - 1) * page.per_page + 1 %}
+  <p class="mb-2 text-xs text-muted">Displaying {{ noun }} <b class="text-ink">{{ "{:,}".format(first) }} – {{ "{:,}".format(first + page.items|length - 1) }}</b> of <b class="text-ink">{{ "{:,}".format(page.total) }}</b> in total</p>
+  <div class="card overflow-x-auto"><table class="table text-[13px] [&_td]:!px-1.5 [&_td]:!py-2 [&_th]:!px-1.5">
+    <thead><tr>{{ sort_th("method", "Method") }}{{ sort_th("txn", "Transaction ID") }}{{ sort_th("voter", "Voter") }}{{ sort_th("pageant", "Pageant") }}{{ sort_th("contestant", "Contestant") }}{{ sort_th("votes", "Votes", "!text-center") }}{{ sort_th("x", "X") }}{{ sort_th("price", "Price", "!text-right") }}{{ sort_th("status", "Status", "!text-center") }}{{ sort_th("date", "Date", "!text-center") }}<th></th></tr></thead>
+    <tbody>
+    {% for t in page.items %}
+    <tr>
+      <td><span class="badge badge-gray">{{ (t.payment_method or "-")|title }}</span></td>
+      <td class="whitespace-nowrap font-mono text-[11px]"><span>{{ t.txn_id or "-" }}</span></td>
+      <td class="whitespace-nowrap">{% if t.user %}<a href="/users/{{ t.user_id }}" title="{{ t.user.name }}" class="block max-w-[10rem] truncate font-medium hover:underline">{{ t.user.name }}</a>{% elif t.email %}<span title="{{ t.email }}" class="block max-w-[10rem] truncate text-xs">{{ t.email }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+      <td class="whitespace-nowrap"><a href="/pageants/{{ t.pageant_id }}" target="_blank" title="{{ t.pageant.name }}" class="block max-w-[11rem] truncate hover:underline">{{ t.pageant.name }}</a></td>
+      <td class="whitespace-nowrap">{% if t.contestant %}<a href="/pageants/{{ t.pageant_id }}/contestants/{{ t.contestant_id }}" target="_blank" title="{{ t.contestant.name }}" class="block max-w-[10rem] truncate hover:underline">{{ t.contestant.name }}</a>{% elif t.kind.value == "premium" %}<span class="text-xs text-muted">Premium membership</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+      <td class="text-center tabular-nums">{{ "{:,}".format(t.quantity) }}</td>
+      <td>{% if t.promo_multiplier %}<span class="badge badge-red">{{ t.promo_multiplier|upper }}</span>{% endif %}</td>
+      <td class="whitespace-nowrap text-right tabular-nums" {% if t.charge_amount != t.price or t.charge_currency != t.currency %}title="Charged {{ t.charge_amount|money(t.charge_currency) }} incl. fees"{% endif %}>{{ t.price|money(t.currency) }}</td>
+      <td class="whitespace-nowrap text-center">{{ status_badge(t.status) }}
+        <span class="ml-1 cursor-help text-xs text-muted" title="{{ t.gateway_payment_id or t.reference }}">ⓘ</span></td>
+      <td class="whitespace-nowrap text-center text-xs text-muted" title="#{{ t.id }}">{{ t.created_at|dt(None, "%b %d, %Y") }}<span class="block text-[11px]">{{ t.created_at|dt(None, "%I:%M %p") }}</span></td>
+      <td class="whitespace-nowrap text-center">
+        {% if t.status.value == "completed" and t.kind.value == "boost" %}{{ post_button("/transactions/%d/cancel"|format(t.id), "Cancel", request, "btn btn-danger btn-sm", "Cancel this vote? This removes the applied votes and commissions.") }}{% endif %}
+        {% if t.status.value in ("failed", "processing", "canceled") %}{{ post_button("/transactions/%d/complete"|format(t.id), "Complete", request, "btn btn-vote btn-sm", "Complete this vote? This applies the votes and commissions.") }}{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(page, request, "#list") }}
+  {% else %}{{ empty("No transactions found.") }}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+<!doctype html>
+{# Organizer commission rates: commissions.pageantvote.com (and /commissions on the main site).
+   Standalone page (no base.html): the subdomain serves only this page, so no login window, htmx or site menu.
+   Every figure comes from the live tables via services/commissions.py; staff edit the free-vote and premium
+   rates under Manage > Settings > Pricing, boost packs are the PV-<CUR>-<N> packages, boost share is BOOST_COMMISSION. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizer commissions · {{ settings.app_name }}</title>
+  <meta name="description" content="What pageant organizers earn on {{ settings.app_name }}: per free vote, per premium upgrade and per vote boost, in every voting currency.">
+  <meta property="og:title" content="Organizer commissions · {{ settings.app_name }}">
+  <meta property="og:description" content="What organizers earn per free vote, premium upgrade and vote boost, in every voting currency.">
+  <meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">
+  <link rel="icon" href="/static/img/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ static('css/site.css') }}">
+</head>
+<body>
+<header class="border-b border-gold-100 bg-white">
+  <div class="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 sm:px-6">
+    <a href="{{ site or '/' }}" class="shrink-0"><img src="/static/img/pvlogo-optim.png" alt="{{ settings.app_name }}" class="h-6 sm:h-7"></a>
+    <span class="hidden text-sm text-muted sm:inline">Organizer commissions</span>
+    <a href="{{ site }}/pageants/new" class="btn btn-gold btn-sm ml-auto">Set up a pageant</a>
+  </div>
+</header>
+
+<main class="mx-auto w-full max-w-6xl grow px-4 pb-16 pt-10 sm:px-6">
+  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gold-600">For organizers</p>
+  <h1 class="mt-2 text-3xl font-semibold sm:text-4xl">What you earn on every vote</h1>
+  <p class="mt-3 max-w-2xl text-muted">Your pageant earns a commission on free votes, premium upgrades and vote boosts. You earn in your pageant’s voting currency.</p>
+
+  {% if not selected %}
+  <div class="card card-pad mt-8 text-muted">Commission rates aren’t published yet.</div>
+  {% else %}
+  {% set cur = selected.currency %}
+
+  {# Same rows, order and columns as the rate sheet (Commissions.png), plus boosts. #}
+  <section class="card mt-8 overflow-hidden" aria-labelledby="rates-h">
+    <h2 id="rates-h" class="px-6 pt-5 text-xl font-semibold">Commission per currency</h2>
+    <p class="px-6 pt-1 text-sm text-muted">Each row is in its own currency. “Per 1 vote” is what one free vote earns you, “Comm” is what one premium upgrade earns you, and you get {{ boost_pct }}% of every boost pack.</p>
+    <div class="mt-4 overflow-x-auto"><table class="table whitespace-nowrap">
+      <thead><tr>
+        <th>Code</th><th>Currency</th><th class="!text-right">Per 1 vote</th><th class="!text-right">Prem price</th>
+        <th class="!text-right">Comm</th><th class="!text-right">Boost</th>
+      </tr></thead>
+      <tbody>{% for code, r in card.items() %}<tr>
+        <td class="font-semibold">{{ code }}</td>
+        <td>{{ r.name }}</td>
+        <td class="text-right tabular-nums">{{ sym(rate(r.free_vote), r.symbol) }}</td>
+        <td class="text-right tabular-nums text-muted">{{ sym(amount(r.premium_price), r.symbol) }}</td>
+        <td class="text-right font-semibold tabular-nums">{{ sym(amount(r.premium_commission), r.symbol) }}</td>
+        <td class="text-right tabular-nums">{% if r.boosts %}<a href="{{ page_path }}?currency={{ code }}#boosts" class="underline decoration-gold-300 underline-offset-2 hover:text-gold-700">{{ boost_pct }}%</a>{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section id="boosts" class="card mt-8 overflow-hidden" aria-labelledby="boosts-h">
+    <h2 id="boosts-h" class="px-6 pt-5 text-xl font-semibold">Boost commission per pack</h2>
+    <p class="px-6 pt-1 text-sm text-muted">You get {{ boost_pct }}% of the pack price. Extra votes from 2× or 3× promos don’t change it. Choose a currency:</p>
+    <nav class="flex flex-wrap gap-2 px-6 pt-4" aria-label="Boost currency">
+      {% for code, r in card.items() if r.boosts %}
+      <a href="{{ page_path }}?currency={{ code }}#boosts"
+         class="rounded-full px-3 py-1 text-xs font-semibold ring-1 transition {{ 'bg-ink text-white ring-ink' if code == cur else 'bg-white text-ink ring-line hover:bg-gold-50 hover:ring-gold-300' }}"
+         {% if code == cur %}aria-current="true"{% endif %}>{{ code }}</a>
+      {% endfor %}
+    </nav>
+    {% if selected.boosts %}
+    <div class="mt-4 overflow-x-auto"><table class="table whitespace-nowrap">
+      <thead><tr><th>{{ selected.name }} pack</th><th class="!text-right">Voter pays</th><th class="!text-right">You earn</th></tr></thead>
+      <tbody>{% for b in selected.boosts %}<tr>
+        <td class="tabular-nums">{{ "{:,}".format(b.votes) }} votes</td>
+        <td class="text-right tabular-nums">{{ cur }} {{ amount(b.price) }}</td>
+        <td class="text-right font-semibold tabular-nums">{{ cur }} {{ amount(b.commission) }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    <p class="px-6 py-5 text-sm text-muted">No boost packs are sold in {{ cur }}.</p>
+    {% endif %}
+  </section>
+
+  <section class="mt-10 grid gap-6 text-sm text-muted md:grid-cols-3">
+    <div><h3 class="font-sans text-sm font-semibold text-ink">Free votes</h3>
+      <p class="mt-1">Every free vote cast in your pageant earns the per-vote rate, including the five daily votes premium members get.</p></div>
+    <div><h3 class="font-sans text-sm font-semibold text-ink">Premium upgrades</h3>
+      <p class="mt-1">Each paid 30-day upgrade, including a renewal, earns the full commission. Premium given away free doesn’t earn one.</p></div>
+    <div><h3 class="font-sans text-sm font-semibold text-ink">Getting paid</h3>
+      <p class="mt-1">Earnings appear on your organizer profile and can be withdrawn to PayPal. Questions? <a href="{{ site }}/info/contact-us" class="underline">Contact us</a>.</p></div>
+  </section>
+  {% endif %}
+</main>
+
+<footer class="border-t border-line py-6 text-center text-xs text-muted">&copy; {{ now().year }} {{ settings.app_name }}</footer>
+</body>
+</html>

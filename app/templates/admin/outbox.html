@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Dev mailbox{% endblock %}
+{% block content %}
+<div class="container-narrow py-10">
+  <h1 class="text-3xl font-semibold">Dev mailbox</h1>
+  <p class="mt-2 text-sm text-muted">No email server is configured, so emails are saved here instead of sent. You see your own; staff see all.</p>
+  <div class="mt-6 grid gap-3">
+    {% for m in msgs %}
+    <details class="card group" {% if loop.first %}open{% endif %}>
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
+        <span><b class="text-sm">{{ m.subject }}</b><span class="block text-xs text-muted">to {{ m.to }}</span></span>
+        <span class="text-xs text-muted">{{ m.file[:15] }}</span>
+      </summary>
+      <pre class="whitespace-pre-wrap border-t border-line px-5 py-4 font-sans text-sm text-ink-soft">{{ m.body }}</pre>
+    </details>
+    {% else %}<div class="card card-pad text-center text-sm text-muted">No emails yet.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

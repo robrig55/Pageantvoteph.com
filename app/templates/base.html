@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ settings.app_name }}{% endblock %}</title>
+  <meta name="description" content="{{ settings.app_name }} is an online voting platform for local, school, university and international pageants.">
+  {% block og %}
+  <meta property="og:title" content="{{ settings.app_name }}">
+  <meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">
+  {% endblock %}
+  <link rel="icon" href="/static/img/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ static('css/site.css') }}">
+  {# 4xx pages (form errors) are swapped in like normal pages instead of being ignored #}
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[2345]..","swap":true,"error":false}],"scrollIntoViewOnBoost":true,"historyCacheSize":0}'>
+  <script src="/static/js/vendor/htmx.min.js" defer></script>
+  <script src="{{ static('js/app.js') }}" defer></script>
+  {% if settings.recaptcha_site_key %}
+  {# reCAPTCHA Enterprise (invisible). app.js adds a token to forms marked data-recaptcha="ACTION". #}
+  <meta name="recaptcha-key" content="{{ settings.recaptcha_site_key }}">
+  <script src="https://www.google.com/recaptcha/enterprise.js?render={{ settings.recaptcha_site_key }}" async defer></script>
+  {% endif %}
+  {# Google AdSense #}
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5930036773855425"
+     crossorigin="anonymous"></script>
+  {% block head %}{% endblock %}
+</head>
+<body hx-boost="true" hx-headers='{"X-CSRF-Token": "{{ csrf_token(request) }}"}'>
+{% set nav = site_nav() %}
+{% if simulating %}
+<div class="bg-red-600 text-white text-center text-sm py-2 px-4">
+  You're using <b>{{ user.name if user else "another user" }}</b>'s account.
+  <a href="/exit-simulate" class="underline font-semibold ml-1">Switch back to your admin account</a>
+</div>
+{% endif %}
+
+{# Main menu: vantle.com layout in PageantVote gold. White 84px bar, logo left, every menu item right-aligned. #}
+<header class="sticky top-0 z-40 border-b border-gold-100 bg-white shadow-[0_2px_16px_rgb(12_11_10/0.06)]">
+  <div class="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-4 px-4 sm:px-6 lg:h-21 lg:px-8 xl:px-12">
+    <a href="/" class="shrink-0"><img src="/static/img/pvlogo-optim.png" alt="{{ settings.app_name }}" class="h-6 sm:h-7 lg:h-6 xl:h-8 2xl:h-9"></a>
+    {% macro navlink(href, label) %}<a href="{{ href }}" class="nav-link {{ 'is-active' if request.url.path == href or (href != '/' and request.url.path.startswith(href + '/')) }}">{{ label }}</a>{% endmacro %}
+    <nav class="ml-auto hidden lg:flex items-center gap-4 xl:gap-6 2xl:gap-8" aria-label="Main">
+      {{ navlink("/", "Home") }}{{ navlink("/current", "Pageants") }}
+      {% if user %}{{ navlink("/pageants", "My Pageants") }}{% endif %}
+      {% if not (user and user.blocked) %}<a href="/pageants/new" class="nav-cta xl:ml-2">{{ nav.setup.title if nav.setup else "Set Up Voting" }}</a>{% endif %}
+      {% if user %}
+        <a href="/users/me" class="nav-link flex items-center gap-2 {{ 'is-active' if request.url.path.startswith('/users/') }}" title="Profile">
+          {% if user.avatar_url %}<img src="{{ user.avatar_url }}" alt="" class="size-7 rounded-full object-cover">{% else %}<span class="grid size-7 place-items-center rounded-full bg-gold-100 text-gold-700 text-xs font-bold">{{ (user.first_name or user.name)[:1]|upper }}</span>{% endif %}
+          <span class="{{ 'hidden xl:inline' if user.is_staff }}">{{ user.first_name or user.name }}</span>
+        </a>
+      {% endif %}
+      {% if user and user.is_staff %}{{ navlink("/manage/users", "Manage") }}{{ navlink("/transactions", "Transactions") }}{% endif %}
+      {% if user %}
+        <form method="post" action="/logout" hx-confirm="Log out of your account?">{{ csrf_field(request) }}<button class="nav-login">Log out</button></form>
+      {% else %}
+        <a href="/login?next={{ request.url.path }}" class="nav-login" data-login>Log in</a>
+      {% endif %}
+    </nav>
+    <div class="ml-auto flex items-center gap-2 lg:hidden">
+      {% if not user %}<a href="/login?next={{ request.url.path }}" class="nav-login !h-9 !px-4 !text-sm" data-login>Log in</a>{% endif %}
+      <button type="button" class="grid size-10 place-items-center rounded-full bg-gold-500 text-white" data-toggle="#mobile-nav" aria-label="Menu">
+        <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="mobile-nav" class="hidden lg:hidden border-t border-gold-100 bg-white">
+    <nav class="container-x grid gap-1 py-3 text-sm font-medium">
+      <a href="/" class="rounded-lg px-3 py-2 hover:bg-white">Home</a>
+      <a href="/current" class="rounded-lg px-3 py-2 hover:bg-white">Pageants</a>
+      {% if user %}<a href="/pageants" class="rounded-lg px-3 py-2 hover:bg-white">My Pageants</a><a href="/users/me" class="rounded-lg px-3 py-2 hover:bg-white">Profile</a>{% endif %}
+      {% if not (user and user.blocked) %}<a href="/pageants/new" class="rounded-lg px-3 py-2 hover:bg-white">{{ nav.setup.title if nav.setup else "Set Up Voting" }}</a>{% endif %}
+      {% if user and user.is_staff %}<a href="/manage/users" class="rounded-lg px-3 py-2 hover:bg-white">Manage</a><a href="/transactions" class="rounded-lg px-3 py-2 hover:bg-white">Transactions</a>{% endif %}
+      {% if user %}<form method="post" action="/logout">{{ csrf_field(request) }}<button class="w-full text-left rounded-lg px-3 py-2 hover:bg-white">Log out</button></form>{% endif %}
+    </nav>
+  </div>
+</header>
+
+{% include "_flashes.html" %}
+
+<main class="grow">{% block content %}{% endblock %}</main>
+
+{# vantle.com footer layout in PageantVote ink and gold (styles: .pv-footer in app/styles/app.css).
+   Content pages from site_nav() are grouped into columns by area; unknown areas fall into Company. #}
+{% set _org_areas = ["create-a-pageant", "premium-membership", "advertise-with-us"] %}
+{% set _voter_areas = ["how-to-vote", "faq"] %}
+{% set _links = nav.footer | rejectattr("area", "equalto", "create-a-pageant" if (user and user.blocked) else "") | list %}
+{% import "_macros.html" as _m %}
+<footer class="pv-footer">
+  <div class="pv-footer-inner">
+    <div class="pv-footer-brand">
+      <a href="/"><img src="/static/img/pvlogo-optim.png" alt="{{ settings.app_name }}" loading="lazy" decoding="async"></a>
+      <p>Online voting for local, school, university and international pageants.</p>
+      <p class="pv-footer-tagline">Easy <span aria-hidden="true">|</span> Accurate <span aria-hidden="true">|</span> Secure</p>
+    </div>
+    <nav class="pv-footer-col" aria-label="Organizers">
+      <h4>Organizers</h4>
+      {% for c in _links if c.area in _org_areas %}<a href="{{ '/pageants/new' if c.area == 'create-a-pageant' else '/info/' ~ c.area }}">{{ c.title }}</a>{% endfor %}
+    </nav>
+    <nav class="pv-footer-col" aria-label="Voters">
+      <h4>Voters</h4>
+      <a href="/current">Current Pageants</a>
+      <a href="/past">Past Pageants</a>
+      {% for c in _links if c.area in _voter_areas %}<a href="/info/{{ c.area }}">{{ c.title }}</a>{% endfor %}
+    </nav>
+    <nav class="pv-footer-col" aria-label="Company">
+      <h4>Company</h4>
+      {% for c in _links if c.area not in _org_areas and c.area not in _voter_areas %}<a href="/info/{{ c.area }}">{{ c.title }}</a>{% endfor %}
+    </nav>
+  </div>
+  <div class="pv-footer-bottom">
+    <span>&copy; {{ now().year }} {{ settings.app_name }}. All rights reserved.</span>
+    {% block footer_clock %}{{ _m.footer_clock() }}{% endblock %}
+  </div>
+</footer>
+
+{# ---------- floating "Message us" contact widget (behavior in app.js: [data-contact]) ---------- #}
+<div class="contact-fab" data-contact>
+  <div id="contact-panel" class="contact-panel" role="dialog" aria-label="Message us" hidden>
+    <div class="contact-panel-head">
+      <p class="font-display text-lg font-semibold">Need a hand?</p>
+      <p class="text-sm text-white/70">Questions about voting, boosts or setting up a pageant — we usually reply within a few hours.</p>
+    </div>
+    <div class="grid gap-1 p-2">
+      {% for href, img_, name, sub in [
+        (settings.contact_messenger, "contact-messenger.png", "Messenger", "Message our Facebook page"),
+        (settings.contact_instagram, "contact-instagram.png", "Instagram", "Send us a DM")] %}
+      <a href="{{ href }}" target="_blank" rel="noopener" hx-boost="false" class="contact-link">
+        <img src="/static/img/{{ img_ }}" alt="" class="size-10 rounded-full">
+        <span class="grow"><b class="block text-sm font-semibold text-ink">{{ name }}</b><span class="text-xs text-muted">{{ sub }}</span></span>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" class="size-4 text-muted"><path d="M7.5 5 12.5 10l-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  <button type="button" class="contact-btn" aria-controls="contact-panel" aria-expanded="false" data-contact-toggle>
+    <svg aria-hidden="true" class="contact-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.9-.9L3 20.5l1.6-4.6A8.4 8.4 0 1 1 21 11.5Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.6"/></svg>
+    <svg aria-hidden="true" class="contact-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    <span class="contact-label">Message us</span>
+  </button>
+</div>
+{# "Log in" window (vantle.com options). Any link with data-login opens it instead of going to /login. #}
+{% if not user %}
+{% from "auth/_login_panel.html" import login_panel %}
+<dialog id="login-modal" class="pv-login-modal" aria-label="Log in">{{ login_panel(request, next=request.url.path, in_modal=True) }}</dialog>
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

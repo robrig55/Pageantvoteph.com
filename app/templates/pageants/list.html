@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pageant_row, pagination, empty %}
+{% block title %}{{ title }} · {{ settings.app_name }}{% endblock %}
+{% block content %}
+{#- Laid out like vantle.com/current: a white panel with pill tabs + search, two columns of horizontal
+    pageant cards, and the staff-managed side images (Content "side-images") in a right-hand column. -#}
+{% set side = site_nav().side_images if not mine else None %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 {{ 'lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8' if side }}">
+  <div class="rounded-3xl bg-white p-4 shadow-card ring-1 ring-line sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      {% if mine %}
+        <h1 class="text-2xl font-semibold">{{ title }}</h1>
+      {% else %}
+        <nav class="tabs tabs-pill" aria-label="Pageant lists">
+          {% set tabs = [("/current", "Current Pageants"), ("/past", "Past Pageants")] + ([("/all", "All Pageants")] if path == "/all" else []) %}
+          {% for href, label in tabs %}
+          <a href="{{ href }}{{ '?q=' ~ q if q }}" class="tab {{ 'tab-active' if path == href }}">{{ label }}</a>
+          {% endfor %}
+        </nav>
+      {% endif %}
+      <div class="flex flex-wrap items-center gap-3">
+        {% if mine %}<a href="/pageants/new" class="btn btn-gold">+ New pageant</a>{% endif %}
+        <form action="{{ path }}" method="get" class="flex" role="search">
+          <input type="search" name="q" value="{{ q }}" placeholder="Search Pageant" autocomplete="off" aria-label="Search pageants"
+                 class="h-10 w-56 rounded-l-full border border-line bg-paper px-4 text-sm text-ink outline-none focus:border-gold-400"
+                 hx-get="{{ path }}" hx-trigger="input changed delay:300ms, search" hx-target="#results" hx-select="#results"
+                 hx-swap="outerHTML" hx-push-url="true">
+          <button class="grid h-10 w-12 place-items-center rounded-r-full bg-gold-500 text-white hover:bg-gold-600" aria-label="Search">
+            <svg class="size-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div id="results" class="mt-6">
+      {% if page.items %}
+        <div class="grid gap-4 md:grid-cols-2">{% for p in page.items %}{{ pageant_row(p) }}{% endfor %}</div>
+        {{ pagination(page, request, "#results") }}
+      {% elif q %}
+        {{ empty('No pageants match "' ~ q ~ '".', path, "Clear search") }}
+      {% elif mine %}
+        {{ empty("You haven't created a pageant yet.", "/pageants/new", "Create your first pageant") }}
+      {% else %}
+        {{ empty("No current pageants." if path == "/current" else "No pageants here yet.") }}
+      {% endif %}
+    </div>
+  </div>
+
+  {% if side %}
+  {# HTML written by staff in the content editor #}
+  <aside class="side-images mt-8 hidden lg:mt-0 lg:block">{{ side|safe }}</aside>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{# Result of a payment the visitor just made (?tx=reference). While it's pending, htmx re-fetches the page every 4s. #}
+{% if tx %}
+{% set st = tx.status.value %}
+<div class="container-x pt-6" id="tx-banner"
+     {% if st in ("pending", "processing") %}hx-get="{{ request.url }}" hx-trigger="every 4s" hx-target="main" hx-select="main" hx-swap="outerHTML"{% endif %}>
+  {% if st in ("pending", "processing") %}
+    <div class="flex items-center gap-3 rounded-2xl bg-sky-50 px-5 py-4 text-sm text-sky-900 ring-1 ring-sky-200">
+      <span class="size-4 animate-spin rounded-full border-2 border-sky-300 border-t-sky-700"></span>
+      Confirming your payment with the provider… this updates by itself.
+    </div>
+  {% elif st == "completed" %}
+    <div class="rounded-2xl bg-emerald-50 px-5 py-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
+      {% if tx.kind.value == "premium" %}<b>Payment complete.</b> You're now a premium member of this pageant: 5 free votes a day.
+      {% else %}<b>Thank you for voting!</b> {{ "{:,}".format(tx.quantity) }} votes for {{ tx.contestant.name }} are counted. Transaction ID: <span class="font-mono text-xs">{{ tx.txn_id or tx.reference }}</span>{% endif %}
+    </div>
+  {% else %}
+    <div class="rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-800 ring-1 ring-red-200"><b>Payment didn't go through.</b> You haven't been charged for this order. Please try again.</div>
+  {% endif %}
+</div>
+{% endif %}

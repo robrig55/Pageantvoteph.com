@@ -1,0 +1,5 @@
+{# Live search box for admin lists. Needs placeholder; swaps #list. Extra query params (like kind) ride along via hx-include. #}
+<input type="search" name="q" value="{{ q }}" placeholder="{{ placeholder }}" autocomplete="off"
+       class="input w-full rounded-full sm:w-80"
+       hx-get="{{ request.url.path }}" hx-trigger="input changed delay:300ms, search" hx-target="#list" hx-select="#list"
+       hx-swap="outerHTML" hx-push-url="true" {% if include %}hx-include="{{ include }}"{% endif %}>

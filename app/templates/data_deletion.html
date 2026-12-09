@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{# Data Deletion (/info/data-deletion): vantle.com/info/data-deletion layout in PageantVote ink and gold.
+   Reuses the Contact Us hero (.pv-contact); title and enabled flag come from the "data-deletion" content row. #}
+{% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}">{% if content.description %}<meta property="og:description" content="{{ content.description }}">{% endif %}<meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">{% endblock %}
+{% block content %}
+<div class="pv-contact pv-deletion">
+  <section class="pvc-hero">
+    <div class="pvc-wrap">
+      <p class="pvc-eyebrow">Your data</p>
+      <h1>{{ content.title }}</h1>
+      <p class="pvc-lead">We keep only the data we need to run voting for your pageant, and we delete it when it’s no longer needed. You can ask us to delete your data at any time.</p>
+      {% if not content.enabled %}<p class="mx-auto mt-5 w-fit rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">This page is disabled. Only staff can see it.</p>{% endif %}
+      {% if user and user.is_staff %}<a href="/manage/contents/{{ content.id }}" class="btn btn-dark-ghost btn-sm mt-5">Edit page</a>{% endif %}
+    </div>
+  </section>
+
+  <section class="pvc-wrap pvd-body">
+    <div class="pvd-card">
+      <h2>How we handle your data</h2>
+      <div class="pvd-points">
+        <div class="pvd-point">
+          <span class="pvd-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <div><h3>Only what’s necessary</h3><p>{{ settings.app_name }} retains only the data needed to run its programs and fulfil its mission. How long we need it depends on the type of data and why it was collected.</p></div>
+        </div>
+        <div class="pvd-point">
+          <span class="pvd-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <div><h3>Kept only as long as needed</h3><p>Data is held only for the time needed to fulfil the purpose it was collected for, and is fully deleted once it’s no longer required.</p></div>
+        </div>
+        <div class="pvd-point">
+          <span class="pvd-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+          <div><h3>Applied everywhere</h3><p>These data retention guidelines apply consistently across the whole {{ settings.app_name }} organization.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pvd-card pvd-request">
+      <h2>Request deletion of your data</h2>
+      <ol class="pvd-steps">
+        <li><span class="pvd-num" aria-hidden="true">1</span><span><strong>Message us</strong> on Messenger, Instagram or email using one of the buttons below.</span></li>
+        <li><span class="pvd-num" aria-hidden="true">2</span><span><strong>Tell us what to delete:</strong> the name, email or social account you used on {{ settings.app_name }}.</span></li>
+        <li><span class="pvd-num" aria-hidden="true">3</span><span><strong>We delete it</strong> and let you know once it’s done.</span></li>
+      </ol>
+      <div class="pvd-actions">
+        <a class="pvd-btn pvd-primary" href="{{ settings.contact_messenger }}" target="_blank" rel="noopener" hx-boost="false"><img alt="" src="/static/img/contact-messenger.png" loading="lazy" decoding="async">Request on Messenger</a>
+        <a class="pvd-btn" href="{{ settings.contact_instagram }}" target="_blank" rel="noopener" hx-boost="false"><img alt="" src="/static/img/contact-instagram.png" loading="lazy" decoding="async">Instagram</a>
+        <a class="pvd-btn" href="mailto:{{ settings.data_deletion_email }}?subject={{ 'Data deletion request'|urlencode }}" hx-boost="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>{{ settings.data_deletion_email }}</a>
+      </div>
+    </div>
+
+    <p class="pvd-more">Want to know more about how we use your information? Read our <a href="/info/privacy-policy">Privacy Policy</a> or <a href="/info/contact-us">contact us</a>.</p>
+  </section>
+</div>
+{% endblock %}

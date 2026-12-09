@@ -1,0 +1,91 @@
+{# Direct Deposit admin pieces shared by Transactions > Vote Requests and the pending window on the pageant page.
+   Same behaviour and wording as Vantle.com (vantle-admin-deposits.js): Approve / Reject while pending, and the
+   status of a decided request can be clicked to flip it (Approved -> Rejected removes the votes, Rejected ->
+   Approved adds them). Every decision emails the voter, so each confirm says so. #}
+{% from "_macros.html" import status_badge %}
+
+{% macro what(r) -%}
+{%- if r.vote_count %}{{ "{:,}".format(r.vote_count) }} votes{% else %}{{ r.package.description or r.package.name }}{% endif -%}
+{%- endmacro %}
+
+{% macro confirm_text(r, action) -%}
+{%- set who = r.contestant.name if r.contestant else r.pageant.name -%}
+{%- if action == "approve" -%}
+  {%- if r.vote_count %}Approve this direct deposit and add {{ what(r) }} to {{ who }}?{% else %}Approve this direct deposit for {{ what(r) }}?{% endif -%}
+{%- elif action == "revert" -%}
+  This direct deposit from {{ r.email }} was approved. Change it to Rejected and remove its {{ what(r) }} from {{ who }}?
+{%- elif action == "reapprove" -%}
+  This direct deposit from {{ r.email }} was rejected. Change it to Approved and add {{ what(r) }} to {{ who }}?
+{%- else -%}
+  Reject this direct deposit from {{ r.email }}? No votes will be added.
+{%- endif %}
+
+An email about this will be sent to {{ r.email }}.
+{%- endmacro %}
+
+{% macro act_form(r, action, label, request, cls) -%}
+<form class="inline" method="post" action="/vote-requests/{{ r.id }}/{{ 'reject' if action in ('reject', 'revert') else 'approve' }}" hx-confirm="{{ confirm_text(r, action) }}">
+  {{ csrf_field(request) }}<button class="{{ cls }}">{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{# Pending: Approve | Reject. Decided: nothing (the status itself is the switch). #}
+{% macro actions(r, request) -%}
+{%- if r.status.value == "pending" -%}
+<span class="whitespace-nowrap">{{ act_form(r, "approve", "Approve", request, "vr-link") }}<span class="vr-sep">|</span>{{ act_form(r, "reject", "Reject", request, "vr-link vr-reject") }}</span>
+{%- elif r.status.value == "rejected" -%}
+<span class="vr-info" title="Rejected {{ r.decided_at|dt if r.decided_at else '' }}{{ ' by ' ~ r.decided_by.name if r.decided_by else '' }}">i</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# Vantle's solid status label (Pending orange, Approved green, Rejected red). #}
+{% macro vr_label(r) -%}<span class="vr-label vr-label-{{ r.status.value }}">{{ r.status.value|title }}</span>{%- endmacro %}
+
+{# The status label; for a decided request it is a button that flips it. #}
+{% macro status_switch(r, request) -%}
+{%- if r.status.value == "approved" and (r.vote_count or not r.package.is_premium) -%}
+{{ act_form(r, "revert", vr_label(r), request, "vr-flip") }}
+{%- elif r.status.value == "rejected" -%}
+{{ act_form(r, "reapprove", vr_label(r), request, "vr-flip") }}
+{%- else -%}{{ vr_label(r) }}{%- endif -%}
+{%- endmacro %}
+
+{# Vantle's date format, e.g. "Dec 02, 2026 7:53AM". #}
+{% macro vr_date(t) -%}{%- if t -%}{{ t|dt(None, "%b %d, %Y") }}<span class="block text-[11.5px] opacity-80">{{ t|dt(None, "%-I:%M%p") }}</span>{%- endif -%}{%- endmacro %}
+
+{# The reference number always opens this window (the request details, plus the receipt image when one was
+   uploaded; Approve / Reject while pending). The picture icon shows only when there is an image. #}
+{% macro reference_link(r) -%}
+<button type="button" class="vr-link inline-flex cursor-pointer items-center gap-[6px] whitespace-nowrap" data-open="#dd-receipt-{{ r.id }}" title="{{ 'View the receipt' if r.attachment else 'View details (no receipt uploaded)' }}">
+  {%- if r.attachment %}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>{% endif %}{{ r.reference_no or "—" }}</button>
+{%- endmacro %}
+
+{% macro receipt_dialog(r, request) %}
+<dialog id="dd-receipt-{{ r.id }}" class="modal !w-[min(40rem,calc(100%-1.5rem))]">
+  <div class="flex items-center justify-between border-b border-line px-6 py-4">
+    <div><h3 class="font-sans text-base font-semibold">Proof of Transaction</h3><p class="text-xs text-muted">Reference {{ r.reference_no }}</p></div>
+    <button type="button" class="grid size-8 place-items-center rounded-full text-muted hover:bg-stone-100 hover:text-ink" data-close aria-label="Close">✕</button>
+  </div>
+  <div class="p-6">
+    {% if r.attachment %}<a hx-boost="false" href="/vote-requests/{{ r.id }}/receipt" target="_blank" rel="noopener"><img loading="lazy" src="/vote-requests/{{ r.id }}/receipt" alt="Receipt for reference {{ r.reference_no }}" class="mx-auto mb-5 block max-h-[42vh] max-w-full rounded-xl bg-paper ring-1 ring-line"></a>
+    {% else %}<p class="mb-5 rounded-xl bg-paper px-4 py-6 text-center text-sm text-muted ring-1 ring-line">No receipt image was uploaded with this request.</p>{% endif %}
+    <dl class="grid grid-cols-[9.5rem_1fr] gap-x-4 gap-y-1.5 text-sm">
+      <dt class="text-muted">Email</dt><dd class="break-all">{{ r.email }}</dd>
+      <dt class="text-muted">Pageant</dt><dd><a class="text-gold-600 hover:underline" href="/pageants/{{ r.pageant_id }}">{{ r.pageant.name }}</a></dd>
+      {% if r.contestant %}<dt class="text-muted">Contestant</dt><dd><a class="text-gold-600 hover:underline" href="/pageants/{{ r.pageant_id }}/contestants/{{ r.contestant_id }}">{{ r.contestant.name }}</a></dd>{% endif %}
+      <dt class="text-muted">Reference number</dt><dd class="font-mono">{{ r.reference_no }}</dd>
+      <dt class="text-muted">{{ "Votes" if r.vote_count else "Package" }}</dt><dd>{{ what(r) }}</dd>
+      <dt class="text-muted">Amount</dt><dd>{{ r.amount|money(r.currency) }}</dd>
+      <dt class="text-muted">Status</dt><dd>{{ status_badge(r.status) }}</dd>
+      <dt class="text-muted">Date requested</dt><dd>{{ r.created_at|dt }}</dd>
+      {% if r.status.value != "pending" and r.decided_at %}<dt class="text-muted">{{ "Date approved" if r.status.value == "approved" else "Date rejected" }}</dt><dd>{{ r.decided_at|dt }}{% if r.decided_by %} by {{ r.decided_by.name }}{% endif %}</dd>{% endif %}
+      {% if r.notes %}<dt class="text-muted">Notes</dt><dd>{{ r.notes }}</dd>{% endif %}
+    </dl>
+  </div>
+  <div class="sticky bottom-0 flex justify-end gap-2 border-t border-line bg-white px-6 py-4">
+    {% if r.status.value == "pending" %}
+      {{ act_form(r, "reject", "Reject", request, "btn btn-danger btn-sm") }}{{ act_form(r, "approve", "Approve", request, "btn btn-vote btn-sm") }}
+    {% else %}<button type="button" class="btn btn-ghost btn-sm" data-close>Close</button>{% endif %}
+  </div>
+</dialog>
+{% endmacro %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{# Terms & Conditions (/info/terms-and-conditions): vantle.com/info/terms-and-conditions layout in PageantVote ink and gold.
+   Text comes from the "terms-and-conditions" content row; services/terms.py splits it into a lead, intro,
+   arbitration callout and one numbered card per section. Styles: .pv-terms in app/styles/app.css. #}
+{% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}">{% if content.description %}<meta property="og:description" content="{{ content.description }}">{% endif %}<meta property="og:image" content="{{ settings.base_url }}/static/img/og-intl.jpg">{% endblock %}
+{% block content %}
+<div class="pv-terms" id="top">
+  <section class="pvt-hero">
+    <div class="pvt-wrap">
+      <nav class="pvt-crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span>Legal</span></nav>
+      <h1>{{ content.title }}</h1>
+      {% if not content.enabled %}<p class="mt-4 w-fit rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">This page is disabled. Only staff can see it.</p>{% endif %}
+      {% if user and user.is_staff %}<a href="/manage/contents/{{ content.id }}" class="btn btn-dark-ghost btn-sm mt-4">Edit page</a>{% endif %}
+    </div>
+  </section>
+
+  <div class="pvt-layout">
+    <aside class="pvt-aside">
+      {% if t.sections %}
+      <nav class="pvt-toc" aria-label="On this page">
+        <p class="pvt-toc-title">On this page</p>
+        <ol>{% for s in t.sections %}<li><a href="#{{ s.id }}" hx-boost="false"><span class="pvt-toc-num">{{ s.num }}</span>{{ s.title }}</a></li>{% endfor %}</ol>
+      </nav>
+      {% endif %}
+      {% set side = site_nav().side_images %}
+      {% if side %}<div class="pvt-promos">{{ side|safe }}</div>{% endif %}
+    </aside>
+
+    {# HTML below was written by staff in the content editor and cleaned by services/terms.py #}
+    <article class="pvt-article">
+      {% if t.lead or t.intro or t.callout %}
+      <div class="pvt-card pvt-intro">
+        {% if t.lead %}<p class="pvt-lead">{{ t.lead|safe }}</p>{% endif %}
+        {% for p in t.intro %}{{ p|safe }}{% endfor %}
+        {% if t.callout %}<div class="pvt-callout">{% for p in t.callout %}{{ p|safe }}{% endfor %}</div>{% endif %}
+      </div>
+      {% endif %}
+      {% for s in t.sections %}
+      <section class="pvt-card pvt-section" id="{{ s.id }}">
+        <div class="pvt-head"><span class="pvt-num">{{ s.num }}</span><h2>{{ s.title }}</h2><a class="pvt-anchor" href="#{{ s.id }}" hx-boost="false" aria-label="Link to this section">#</a></div>
+        <div class="pvt-body">{{ s.html|safe }}</div>
+      </section>
+      {% endfor %}
+      <a class="pvt-top" href="#top" hx-boost="false">Back to top &uarr;</a>
+    </article>
+  </div>
+</div>
+<script>
+(function () {
+  var links = [].slice.call(document.querySelectorAll(".pvt-toc a"));
+  if (!links.length || !("IntersectionObserver" in window)) return;
+  var byId = {}, visible = {};
+  links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
+    var current = null;
+    links.some(function (a) { var id = a.getAttribute("href").slice(1); if (visible[id]) { current = id; return true; } });
+    if (current) links.forEach(function (a) { a.classList.toggle("is-active", a === byId[current]); });
+  }, { rootMargin: "-110px 0px -55% 0px" });
+  Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) io.observe(s); });
+})();
+</script>
+{% endblock %}

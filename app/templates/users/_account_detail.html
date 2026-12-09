@@ -1,0 +1,78 @@
+{# Loaded into #account-detail by the clickable counts on the Account tab (htmx fragment, no layout). #}
+{# Contestant name links to their page; a deleted one shows as "Candidate #<id>" (a link for staff only, who can still open it). #}
+{% macro cand(c) %}{% if c.deleted %}{% if user and user.is_staff %}<a class="hover:underline" href="/pageants/{{ p.id }}/contestants/{{ c.id }}" title="{{ c.sname }}">Candidate #{{ c.id }}</a>{% else %}Candidate #{{ c.id }}{% endif %} <span class="badge badge-gray">Deleted</span>{% else %}<a class="hover:text-gold-700 hover:underline" href="/pageants/{{ p.id }}/contestants/{{ c.id }}">{{ c.sname }}</a>{% endif %}{% endmacro %}
+{% set titles = {"votes": "Regular votes", "boosts": "Boost votes", "premium": "Premium users", "free-premium": "Free premium users", "share": "Organizer share"} %}
+<div class="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
+  <div class="min-w-0"><h3 class="font-sans text-base font-semibold">{{ titles[kind] }}</h3><p class="truncate text-xs text-muted">{{ p.name }}</p></div>
+  <button type="button" class="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-stone-100 hover:text-ink" data-close aria-label="Close">✕</button>
+</div>
+<div class="max-h-[70vh] overflow-y-auto p-6">
+{% if kind == "votes" %}
+  <div class="grid gap-3 sm:grid-cols-3">
+    <div class="stat"><p class="stat-label">Regular votes</p><p class="stat-value">{{ regular|num }}</p></div>
+    <div class="stat"><p class="stat-label">Boost votes</p><p class="stat-value">{{ boost|num }}</p></div>
+    <div class="stat bg-ink text-white ring-ink"><p class="stat-label text-white/60">Total votes</p><p class="stat-value text-gold-300">{{ (regular + boost)|num }}</p></div>
+  </div>
+  {% if rows %}
+  <div class="card mt-5 overflow-x-auto"><table class="table">
+    <thead><tr><th>Candidate</th><th class="!text-right">Regular</th><th class="!text-right">Boost</th><th class="!text-right">Total</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td>{{ cand(r.c) }}</td><td class="text-right tabular-nums">{{ r.regular|num }}</td><td class="text-right tabular-nums">{{ r.boost|num }}</td><td class="text-right font-semibold tabular-nums">{{ (r.regular + r.boost)|num }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr class="bg-stone-50 font-semibold"><td class="px-4 py-3">Total</td><td class="px-4 py-3 text-right tabular-nums">{{ regular|num }}</td><td class="px-4 py-3 text-right tabular-nums">{{ boost|num }}</td><td class="px-4 py-3 text-right tabular-nums">{{ (regular + boost)|num }}</td></tr></tfoot>
+  </table></div>
+  {% endif %}
+
+{% elif kind == "boosts" %}
+  <div class="card overflow-x-auto"><table class="table">
+    <thead><tr><th>Candidate</th><th>Transaction ID</th><th class="!text-right">Votes</th><th class="!text-right">Payment</th><th>Date &amp; time</th></tr></thead>
+    <tbody>
+    {% for v in votes %}{% set t = v.transaction %}
+    <tr><td>{{ cand(v.contestant) }}</td>
+      <td class="font-mono text-xs">{{ (t.txn_id or t.reference) if t else "—" }}</td>
+      <td class="text-right tabular-nums">{{ v.quantity|num }}</td>
+      <td class="whitespace-nowrap text-right tabular-nums">{{ t.price|money(t.currency) if t else "—" }}</td>
+      <td class="whitespace-nowrap text-xs text-muted">{{ ((t.completed_at if t and t.completed_at else v.created_at))|dt(p) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="py-10 text-center text-muted">No boost votes yet.</td></tr>{% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="bg-stone-50 font-semibold"><td colspan="2" class="px-4 py-3 text-right">Total votes</td><td class="px-4 py-3 text-right tabular-nums">{{ total_votes|num }}</td><td colspan="2"></td></tr>
+      <tr class="bg-stone-50 font-semibold"><td colspan="2" class="px-4 py-3 text-right">Total payments</td><td></td><td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">{{ total_paid|money(p.voting_currency) }}</td><td></td></tr>
+    </tfoot>
+  </table></div>
+  <p class="mt-3 text-xs text-muted">Times are in the pageant's time zone. Payments are in the pageant's voting currency, before fees.</p>
+
+{% elif kind == "share" %}
+  {# staff only (account.share_popup) #}
+  <p class="text-sm text-muted">The organizer’s share of this pageant’s boost earnings. Boost profit = boost payments × %.</p>
+  <form method="post" action="{{ action }}" class="mt-4 flex items-center gap-2">
+    {{ csrf_field(request) }}
+    <input class="input w-32 text-lg tabular-nums" type="text" inputmode="decimal" name="pct" value="{{ pct }}" aria-label="Percentage" required pattern="\d{1,3}(\.\d{1,2})?%?">
+    <span class="text-lg">%</span>
+    <button class="btn btn-primary">Save</button>
+  </form>
+  <h4 class="mt-6 font-sans text-sm font-semibold">History <span class="font-normal text-muted">(staff only)</span></h4>
+  <ul class="mt-2 divide-y divide-line rounded-lg border border-line text-sm">
+    {% for a in history %}
+    <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5">
+      <span>{% if a.action == "share_pct" %}<b class="tabular-nums">{{ a.old_val.share_pct if a.old_val else "?" }} → {{ a.new_val.share_pct if a.new_val else "?" }}</b>
+        {% elif a.action == "disable_profit" %}Excluded from calculations{% else %}Included in calculations{% endif %}
+        <span class="text-muted">by {% if a.user %}<a class="hover:underline" href="/users/{{ a.user_id }}">{{ a.user.name }}</a>{% else %}—{% endif %}</span></span>
+      <span class="whitespace-nowrap text-xs text-muted">{{ a.created_at|dt }}</span>
+    </li>
+    {% else %}<li class="px-4 py-6 text-center text-muted">No changes yet. Every pageant starts at 70%.</li>{% endfor %}
+  </ul>
+
+{% else %}
+  <div class="card overflow-x-auto"><table class="table">
+    <thead><tr><th>User</th><th>Transaction IDs</th><th>Started</th><th>Ends</th></tr></thead>
+    <tbody>
+    {% for pr in premiums %}
+    <tr><td>{{ pr.user.name if pr.user else "—" }}</td>
+      <td class="font-mono text-xs">{% set ids = pr.txn_ids or ([pr.transaction.txn_id or pr.transaction.reference] if pr.transaction else []) %}{{ ids|join(", ") if ids else "—" }}</td>
+      <td class="whitespace-nowrap text-xs text-muted">{{ (pr.transaction.completed_at if pr.transaction and pr.transaction.completed_at else pr.created_at)|dt(p) }}</td>
+      <td class="whitespace-nowrap">{{ pr.valid_until.strftime("%b %d, %Y") }} {% if pr.valid_until >= today %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-gray">Expired</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4" class="py-10 text-center text-muted">No {{ "free " if kind == "free-premium" }}premium users yet.</td></tr>{% endfor %}
+    </tbody>
+    {% if premiums %}<tfoot><tr class="bg-stone-50 font-semibold"><td colspan="4" class="px-4 py-3">{{ plural(premiums|length, "premium user") }}</td></tr></tfoot>{% endif %}
+  </table></div>
+{% endif %}
+</div>

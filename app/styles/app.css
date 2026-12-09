@@ -1,0 +1,654 @@
+/* Tailwind v4 source. Build: tools/build_css.sh (writes app/static/css/site.css). */
+@import "tailwindcss";
+@source "../templates";
+@source "../static/js/app.js";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Playfair Display", ui-serif, Georgia, serif;
+
+  --color-ink: #0c0b0a;
+  --color-ink-soft: #2a2724;
+  --color-paper: #faf8f4;
+  --color-line: #ebe6dc;
+  --color-muted: #6f685c;
+
+  --color-gold-50: #fbf7ec;
+  --color-gold-100: #f5ecd2;
+  --color-gold-200: #ead6a2;
+  --color-gold-300: #ddbd6e;
+  --color-gold-400: #cfa64a;
+  --color-gold-500: #b88d34;
+  --color-gold-600: #957028;
+  --color-gold-700: #725522;
+
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(12 11 10 / 0.04), 0 8px 24px -12px rgb(12 11 10 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(12 11 10 / 0.05), 0 18px 40px -16px rgb(12 11 10 / 0.25);
+}
+
+@layer base {
+  html { @apply bg-paper text-ink antialiased; font-feature-settings: "cv11", "ss01"; }
+  body { @apply min-h-screen flex flex-col; }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  a { @apply text-inherit; }
+  ::selection { @apply bg-gold-200 text-ink; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-gold-400; }
+  [hx-indicator], .htmx-indicator { @apply opacity-0 transition-opacity; }
+  .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { @apply opacity-100; }
+  .htmx-request.btn, .htmx-request .btn-submit { @apply opacity-70 pointer-events-none; }
+  dialog::backdrop { background: rgb(12 11 10 / 0.6); backdrop-filter: blur(4px); }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .container-narrow { @apply mx-auto w-full max-w-3xl px-4 sm:px-6; }
+
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition
+           duration-150 select-none whitespace-nowrap cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed; }
+  .btn-sm { @apply px-3.5 py-1.5 text-xs; }
+  .btn-lg { @apply px-7 py-3.5 text-base; }
+  .btn-primary { @apply bg-ink text-white hover:bg-ink-soft shadow-sm; }
+  .btn-gold { @apply bg-gradient-to-b from-gold-300 to-gold-500 text-ink shadow-sm hover:from-gold-200 hover:to-gold-400; }
+  .btn-vote { @apply bg-emerald-600 text-white hover:bg-emerald-500 shadow-sm; }
+  .btn-ghost { @apply bg-white text-ink ring-1 ring-line hover:ring-gold-300 hover:bg-gold-50; }
+  .btn-danger { @apply bg-white text-red-600 ring-1 ring-red-200 hover:bg-red-50; }
+  .btn-dark-ghost { @apply bg-white/10 text-white ring-1 ring-white/20 hover:bg-white/20 backdrop-blur; }
+
+  /* Main menu (vantle.com layout, PageantVote gold): plain links with an underline on hover/current,
+     Set Up Voting = filled pill, Log in/Log out = outlined pill. */
+  .nav-link { @apply relative whitespace-nowrap py-2 text-[15px] font-semibold text-ink transition-colors hover:text-gold-600 xl:text-base
+              after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-gold-500
+              after:origin-center after:scale-x-0 after:transition-transform hover:after:scale-x-100; }
+  .nav-link.is-active { @apply text-gold-600 after:scale-x-100; }
+  .nav-cta { @apply inline-flex h-[42px] items-center whitespace-nowrap rounded-full bg-gradient-to-br from-gold-300 to-gold-600
+             px-5 text-[15px] font-semibold text-ink shadow-[0_6px_16px_rgb(184_141_52/0.30)] transition
+             hover:-translate-y-px hover:shadow-[0_8px_22px_rgb(184_141_52/0.42)] xl:px-[22px] xl:text-base; }
+  .nav-login { @apply inline-flex h-[42px] cursor-pointer items-center whitespace-nowrap rounded-full border-[1.5px] border-gold-200
+               bg-white px-5 text-[15px] font-semibold text-gold-700 transition hover:border-gold-400 hover:bg-gold-50
+               xl:px-[22px] xl:text-base; }
+
+  .card { @apply rounded-2xl bg-white ring-1 ring-line shadow-card; }
+  .card-pad { @apply p-5 sm:p-6; }
+  .card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-lift hover:ring-gold-200; }
+
+  .label { @apply block text-sm font-medium text-ink-soft mb-1.5; }
+  .hint { @apply mt-1 text-xs text-muted; }
+  .input { @apply block w-full rounded-xl border-0 bg-white px-3.5 py-2.5 text-sm text-ink ring-1 ring-line
+             placeholder:text-muted/60 focus:ring-2 focus:ring-gold-400 focus:outline-none transition; }
+  .check { @apply size-4 rounded border-line text-gold-500 focus:ring-gold-400 accent-gold-500; }
+
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset; }
+  .badge-gray { @apply bg-stone-50 text-stone-700 ring-stone-200; }
+  .badge-gold { @apply bg-gold-50 text-gold-700 ring-gold-200; }
+  .badge-green { @apply bg-emerald-50 text-emerald-700 ring-emerald-200; }
+  .badge-red { @apply bg-red-50 text-red-700 ring-red-200; }
+  .badge-blue { @apply bg-sky-50 text-sky-700 ring-sky-200; }
+  .badge-amber { @apply bg-amber-50 text-amber-800 ring-amber-200; }
+
+  .table { @apply w-full text-sm; }
+  .table th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted bg-stone-50/70 border-b border-line; }
+  .table td { @apply px-4 py-3 align-top border-b border-line/70; }
+  .table tr:last-child td { @apply border-b-0; }
+  .table tbody tr { @apply transition-colors hover:bg-gold-50/40; }
+
+  /* Vote Requests (Direct Deposits): Vantle's table (vantle.com/transactions/vote_requests) - same columns, solid
+     status labels, Approve | Reject links, one line per row - sized and coloured for this site rather than
+     Vantle's 13px/3px Bootstrap scale, which looked shrunken next to our nav and tabs. */
+  .vr-table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
+  .vr-table th { padding: 10px 8px; background: var(--color-paper); border-bottom: 1px solid var(--color-line); text-align: left;
+                 font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); white-space: nowrap; }
+  .vr-table th.vr-sort { color: var(--color-gold-600); }
+  .vr-table td { padding: 11px 8px; border-bottom: 1px solid var(--color-line); vertical-align: middle; white-space: nowrap; }
+  .vr-table tbody tr:nth-child(even) td { background: #fcfbf8; }
+  .vr-table tbody tr:hover td { background: var(--color-gold-50); }
+  .vr-table tbody tr:last-child td { border-bottom: 0; }
+  .vr-table .vr-c { text-align: center; }
+  .vr-table .vr-r { text-align: right; }
+  .vr-table td.vr-acts { text-align: right; }
+  .vr-table .vr-clip { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+  .vr-table .vr-email { max-width: 11.5rem; overflow: hidden; text-overflow: ellipsis; color: var(--color-ink); }
+  .vr-table a, .vr-link { color: var(--color-gold-600); font-weight: 500; }
+  .vr-table a:hover, .vr-link:hover { color: var(--color-ink); text-decoration: underline; }
+  .vr-cur { color: var(--color-muted); font-size: 12px; margin-right: 2px; }
+  .vr-date { color: var(--color-muted); font-size: 12.5px; }
+  .vr-label { display: inline-block; min-width: 74px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.25; color: #fff; text-align: center; white-space: nowrap; }
+  .vr-label-pending { background: #e9a23b; }
+  .vr-label-approved { background: #3f9f5f; }
+  .vr-label-rejected { background: #cf4b44; }
+  button.vr-flip .vr-label { cursor: pointer; }
+  button.vr-flip:hover .vr-label { filter: brightness(.9); box-shadow: 0 0 0 3px rgba(0,0,0,.06); }
+  .vr-acts .vr-link { font-weight: 600; }
+  .vr-acts .vr-reject { color: #b4332d; }
+  .vr-sep { color: var(--color-line); margin: 0 8px; }
+  .vr-info { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; border: 1.5px solid #b9b1a3;
+             color: #8f877a; font-size: 11px; font-weight: 700; font-style: normal; cursor: help; }
+  .vr-pager { display: flex; justify-content: center; gap: 6px; margin-top: 22px; font-size: 13px; font-weight: 600; }
+  .vr-pager a, .vr-pager span { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--color-line); background: #fff; color: var(--color-ink); }
+  .vr-pager span.is-current { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
+  .vr-pager .is-off { opacity: .45; pointer-events: none; }
+
+  .tabs { @apply flex gap-1 overflow-x-auto rounded-full bg-white p-1 ring-1 ring-line w-fit max-w-full; }
+  .tab { @apply rounded-full px-4 py-1.5 text-sm font-medium text-muted hover:text-ink whitespace-nowrap transition; }
+  .tab-active { @apply bg-ink text-white hover:text-white; }
+
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-gold-600; }
+  .section-title { @apply text-3xl sm:text-4xl font-semibold; }
+  .stat { @apply rounded-2xl bg-white ring-1 ring-line shadow-card p-5 sm:p-6; }
+  .stat-label { @apply text-xs font-medium uppercase tracking-wide text-muted; }
+  .stat-value { @apply mt-1 text-2xl font-semibold tabular-nums; }
+
+  .prose-content { @apply max-w-none text-[15px] leading-7 text-ink-soft; }
+  .prose-content img { @apply inline-block max-w-full h-auto rounded-lg; }
+  .prose-content a { @apply text-gold-600 underline underline-offset-2; }
+  .prose-content p { @apply my-3; }
+  .prose-content h1, .prose-content h2, .prose-content h3 { @apply mt-6 mb-2 text-ink; }
+  .prose-content ul { @apply list-disc pl-6; }
+  .prose-content ol { @apply list-decimal pl-6; }
+
+  /* Everything inside the modal must shrink to its width: grid/flex children get min-w-0 so long
+     method descriptions or prices wrap instead of widening the column past the dialog edge. */
+  .modal { @apply m-auto w-[min(56rem,calc(100%-1.5rem))] max-w-none max-h-[calc(100dvh-1.5rem)] overflow-x-hidden overflow-y-auto rounded-3xl bg-white p-0 text-ink shadow-lift; }
+  .pkg { @apply min-w-0 cursor-pointer rounded-xl bg-white px-1.5 py-3 text-center ring-1 ring-line transition hover:ring-gold-300
+           has-[:checked]:ring-2 has-[:checked]:ring-gold-500 has-[:checked]:bg-gold-50; }
+  /* Boost window currency picker (app.js [data-cur-picker]): flag + code button, searchable country list below it */
+  .cur-picker { @apply relative shrink-0; }
+  .cur-btn { @apply flex h-8 items-center gap-1.5 rounded-lg bg-white pl-1.5 pr-2 text-xs font-semibold text-ink-soft ring-1 ring-line
+               transition hover:ring-gold-300 aria-expanded:ring-2 aria-expanded:ring-gold-500; }
+  .cur-flag { @apply h-[15px] w-5 shrink-0 rounded-[3px] object-cover ring-1 ring-black/10; }
+  .cur-caret { @apply h-2 w-3 shrink-0 text-muted; }
+  .cur-panel { @apply absolute right-0 top-[calc(100%+0.375rem)] z-20 w-[min(20rem,calc(100vw-3rem))] rounded-xl bg-white p-2 text-left text-sm shadow-lift ring-1 ring-line; }
+  .cur-search { @apply mb-1.5 block h-10 w-full rounded-lg border border-line bg-paper px-3 text-sm outline-none focus:border-gold-400 focus:ring-2 focus:ring-gold-200; }
+  .cur-list { @apply max-h-64 overflow-y-auto overscroll-contain; }
+  .cur-opt { @apply flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gold-50; }
+  .cur-opt.is-active { @apply bg-gold-50; }
+  .cur-opt.is-selected { @apply bg-gold-100 font-semibold; }
+  .cur-opt .cur-name { @apply min-w-0 flex-1 truncate; }
+  .cur-opt .cur-code { @apply rounded-full bg-gold-50 px-2 py-0.5 text-[11px] font-bold text-gold-700; }
+  .cur-empty { @apply px-3 py-4 text-center text-xs text-muted; }
+  .cur-asof { @apply mt-1.5 border-t border-line px-1 pt-1.5 text-right text-[11px] text-muted; }
+  .method { @apply flex min-w-0 items-center gap-2.5 rounded-xl bg-white p-3 ring-1 ring-line cursor-pointer transition sm:gap-3
+              hover:ring-gold-300 has-[:checked]:ring-2 has-[:checked]:ring-gold-500 has-[:checked]:bg-gold-50
+              has-[:disabled]:opacity-40 has-[:disabled]:cursor-not-allowed; }
+
+  /* Current/past pageants, laid out like vantle.com (horizontal cards, pill tabs, framed past-pageant tiles) */
+  .pill-eyebrow { @apply inline-block rounded-full border border-gold-200 bg-gold-50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-gold-600; }
+  .pv-row { @apply flex items-center gap-4 rounded-2xl border border-line bg-white p-3 transition duration-200
+              hover:-translate-y-0.5 hover:border-gold-300 hover:shadow-lift; }
+  .pv-row-thumb { @apply size-24 shrink-0 overflow-hidden rounded-xl bg-gold-50; }
+  .pv-row-thumb img { @apply size-full object-contain; }
+  .pv-row-body { @apply flex min-w-0 flex-col self-stretch justify-center gap-0.5; }
+  .pv-row-title { @apply mb-1 font-sans text-base font-bold leading-snug text-ink line-clamp-2 group-hover:text-gold-600; }
+  .pv-row-meta { @apply flex items-start gap-1.5 text-[12.5px] leading-relaxed text-muted; }
+  .pv-row-meta > span { @apply text-xs; }
+  .pv-row-home { @apply p-4 shadow-card; }
+  .pv-row-home .pv-row-thumb { @apply size-28; }
+  .pv-row-home .pv-row-thumb img { @apply object-cover; }
+  .pv-row-home .pv-row-body { @apply justify-start py-1; }
+  .tabs-pill { @apply ring-0 bg-gold-50 p-1.5; }
+  .tabs-pill .tab { @apply px-5 py-2 font-semibold text-gold-700 hover:text-gold-600; }
+  .tabs-pill .tab-active { @apply bg-gradient-to-br from-gold-400 to-gold-600 text-white shadow-sm hover:text-white; }
+  .past-tile { @apply block size-24 shrink-0 overflow-hidden rounded-[20px] shadow-card transition hover:shadow-lift; }
+  .past-tile img { @apply size-full object-cover; }
+  .side-images p { @apply mb-6; }
+  .side-images img { @apply w-full; }
+  .side-images a { @apply text-sm text-gold-600 hover:underline; }
+
+  /* Home "Get started" CTA, laid out like vantle.com (text left, feathered demo video right) in PageantVote gold.
+     The card uses the video's own background (#f8f6f1) so the feathered edges blend in. */
+  .pv-cta { @apply relative grid grid-cols-1 items-center gap-2 overflow-hidden rounded-[25px] border border-gold-100 bg-[#f8f6f1]
+              px-7 pt-11 pb-5 shadow-[0_20px_45px_rgba(120,90,20,0.08)]
+              min-[861px]:grid-cols-2 min-[861px]:py-9 min-[861px]:pr-5 min-[861px]:pl-10
+              min-[1101px]:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] min-[1101px]:pr-6 min-[1101px]:pl-[60px]; }
+  .pv-cta-glow { @apply pointer-events-none absolute rounded-full opacity-45 blur-[40px]; }
+  .pv-cta-glow-left { @apply -bottom-[120px] -left-[100px] size-[260px] bg-gold-200; }
+  .pv-cta-glow-right { @apply -top-[120px] -right-20 size-[300px] bg-gold-100; }
+  .pv-cta-content { @apply relative z-[2]; }
+  .pv-cta-pill { @apply inline-block rounded-full border border-gold-200 bg-gradient-to-b from-white to-gold-50 px-[18px] py-2.5
+                   text-base font-semibold text-ink shadow-[0_4px_12px_rgba(149,112,40,0.15),inset_0_1px_0_#fff]; }
+  .pv-cta h2 { @apply mt-6 mb-6 font-sans text-[35px] font-extrabold leading-[1.13] tracking-[-0.04em] text-ink
+                 sm:text-[40px] min-[1101px]:text-[46px]; }
+  .pv-cta h2 strong { @apply block bg-gradient-to-r from-gold-400 via-gold-500 to-gold-700 bg-clip-text text-transparent; }
+  .pv-cta p { @apply max-w-[850px] text-base leading-relaxed text-ink-soft sm:text-lg; }
+  .pv-cta-actions { @apply mt-[34px] flex flex-col gap-4 text-center sm:flex-row sm:text-left; }
+  .pv-cta-primary, .pv-cta-secondary { @apply inline-block rounded-[11px] px-[27px] py-[15px] text-base font-semibold transition duration-200 hover:-translate-y-px; }
+  .pv-cta-primary { @apply border border-gold-700 bg-gradient-to-b from-gold-400 to-gold-600 text-white
+                      shadow-[0_8px_20px_rgba(149,112,40,0.35),inset_0_1px_0_rgba(255,255,255,0.25)]
+                      hover:shadow-[0_10px_24px_rgba(149,112,40,0.45)]; }
+  .pv-cta-secondary { @apply border border-[#cfd3dc] bg-gradient-to-b from-white to-[#eef0f4] text-ink
+                        shadow-[0_4px_12px_rgba(20,27,43,0.08),inset_0_1px_0_#fff]; }
+  .pv-cta-video { @apply pointer-events-none relative z-[1] mx-auto block aspect-[1000/844] h-auto w-full max-w-[560px] bg-[#f8f6f1]
+                    min-[861px]:max-w-none;
+    -webkit-mask-image: linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 97%,transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 97%,transparent);
+    mask-composite: intersect; }
+
+  /* Home "Why PageantVote" globe section, laid out like vantle.com's "Trusted Choice" section in PageantVote ink + gold.
+     The rotating dotted globe is drawn by static/js/globe.js on canvas[data-pv-globe]. */
+  .pv-globe { @apply relative overflow-hidden bg-ink px-5 pt-14 pb-16 text-white md:px-[30px] md:pt-24 md:pb-[110px]; }
+  .pv-globe-canvas { @apply pointer-events-none absolute z-[1] top-[30%] -right-[200px] size-[460px] -translate-y-1/2
+                       md:top-[38%] md:-right-[260px] md:size-[640px]
+                       lg:top-1/2 lg:-right-[9%] lg:size-[min(62vw,880px)]; }
+  .pv-globe-glow { @apply pointer-events-none absolute z-[2] rounded-full blur-[40px]; }
+  .pv-globe-glow-left { @apply -top-[260px] -left-[220px] h-[620px] w-[720px] bg-[radial-gradient(closest-side,rgba(149,112,40,.5),rgba(149,112,40,0))]; }
+  .pv-globe-glow-right { @apply -top-[300px] -right-[200px] h-[560px] w-[640px] bg-[radial-gradient(closest-side,rgba(207,166,74,.3),rgba(207,166,74,0))]; }
+  .pv-globe-inner { @apply relative z-[3] mx-auto flex max-w-[1220px] flex-col gap-9 md:gap-11; }
+  .pv-globe-intro { @apply max-w-[660px]; }
+  .pv-globe h2 { @apply mb-[18px] font-sans text-[30px] font-extrabold leading-[1.22] text-white md:text-[40px]; }
+  .pv-globe h2 span { @apply bg-gradient-to-r from-gold-200 via-gold-300 to-gold-500 bg-clip-text text-transparent; }
+  .pv-globe-lead { @apply text-base leading-relaxed text-white/90 md:text-lg; }
+  .pv-globe-stats { @apply flex flex-col gap-[22px] md:flex-row md:flex-wrap md:gap-x-12 md:gap-y-6; }
+  .pv-globe-stat strong { @apply block font-sans text-[32px] font-extrabold leading-none text-gold-300 tabular-nums; }
+  .pv-globe-stat span { @apply mt-3.5 block text-base text-white/90 md:text-lg; }
+  .pv-globe-cards { @apply mt-2 grid grid-cols-1 gap-6 lg:grid-cols-[repeat(2,minmax(0,500px))]; }
+  .pv-globe-card { @apply flex items-start gap-3.5 rounded-lg bg-white/10 px-5 py-4 ring-1 ring-gold-300/15 backdrop-blur-[2px] md:items-center md:gap-6; }
+  .pv-globe-icon { @apply size-12 flex-none; }
+  .pv-globe-card h3 { @apply mb-2 font-sans text-lg font-bold text-white; }
+  .pv-globe-card p { @apply text-base leading-normal text-white/55; }
+
+  .marquee-track { animation: marquee 90s linear infinite; }
+  .marquee-track.reverse { animation-direction: reverse; }
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+
+  /* Floating "Message us" widget (base.html, app.js [data-contact]) */
+  .contact-fab { @apply fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3; }
+  .contact-btn { @apply relative flex h-14 items-center gap-2 rounded-full border border-gold-700 bg-gradient-to-b from-gold-400 to-gold-600 pl-4 pr-5 text-white
+                   shadow-[0_10px_28px_rgba(149,112,40,0.4),inset_0_1px_0_rgba(255,255,255,0.3)] transition duration-200
+                   hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(149,112,40,0.5)] max-sm:w-14 max-sm:justify-center max-sm:px-0; }
+  .contact-btn svg { @apply size-6 shrink-0; }
+  .contact-label { @apply text-[15px] font-semibold max-sm:sr-only; }
+  .contact-icon-close { @apply hidden; }
+  .contact-fab.is-open .contact-icon-open { @apply hidden; }
+  .contact-fab.is-open .contact-icon-close { @apply block; }
+  .contact-fab.is-open .contact-btn { @apply w-14 justify-center px-0; }
+  .contact-fab.is-open .contact-label { @apply sr-only; }
+  .contact-btn::before { content: ""; @apply absolute inset-0 -z-10 rounded-full bg-gold-400/50; animation: contact-ping 2.4s ease-out 1.5s 3; }
+  .contact-fab.is-open .contact-btn::before { animation: none; }
+  .contact-panel { @apply w-[min(20rem,calc(100vw-2.5rem))] origin-bottom-right overflow-hidden rounded-2xl bg-white ring-1 ring-line shadow-lift; }
+  .contact-panel:not([hidden]) { animation: contact-pop 0.18s ease-out; }
+  .contact-panel-head { @apply bg-ink px-5 py-4 text-white; }
+  .contact-link { @apply flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-gold-50; }
+
+}
+
+/* Home feature cards (home_modern.html): grid on md+, auto-scrolling strip on phones as on vantle.com. */
+.pv-cards-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.pv-cards-set[aria-hidden="true"] { display: none; }
+@media (min-width: 40rem) { .pv-cards-set { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .pv-cards-set { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.pv-cards-card { display: block; overflow: hidden; border-radius: 1rem; box-shadow: 0 0 0 1px var(--color-line); }
+.pv-cards-card img { display: block; width: 100%; aspect-ratio: 23 / 30; object-fit: cover; }
+@keyframes pv-cards-marquee { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-25%, 0, 0); } }
+@media (max-width: 47.98rem) {
+  .pv-cards-scroller { overflow: hidden; }
+  .pv-cards-track { display: flex; width: max-content; animation: pv-cards-marquee 70s linear infinite; will-change: transform; }
+  .pv-cards-set, .pv-cards-set[aria-hidden="true"] { display: flex; flex: 0 0 auto; gap: 4px; padding-right: 4px; }
+  .pv-cards-card { flex: 0 0 80px; width: 80px; border-radius: 0.75rem; }
+  .pv-cards-card img { height: 112px; aspect-ratio: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .pv-cards-track { animation: none; } }
+
+@keyframes marquee { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.animate-fade-up { animation: fade-up .4s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .marquee-track, .animate-fade-up { animation: none; } }
+
+@keyframes contact-pop { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes contact-ping { 0% { transform: scale(1); opacity: 0.7; } 80%, 100% { transform: scale(1.35); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .contact-btn::before, .contact-panel:not([hidden]) { animation: none; } }
+
+/* Contact Us page (contact.html): vantle.com/info/contact-us layout in PageantVote ink and gold.
+   Dark hero, four channel cards overlapping it, then the message form. */
+.pv-contact { padding-bottom: 56px; }
+.pv-contact .pvc-wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+.pv-contact .pvc-hero { position: relative; overflow: hidden; color: #fff; text-align: center; padding: 64px 0 128px;
+  background: radial-gradient(60% 90% at 85% 10%, rgb(207 166 74 / 0.35), transparent 70%),
+              linear-gradient(135deg, var(--color-ink) 0%, var(--color-ink-soft) 55%, var(--color-gold-700) 100%); }
+.pv-contact .pvc-eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 13px; font-weight: 700; color: var(--color-gold-300); margin: 0 0 10px; }
+.pv-contact .pvc-hero h1 { font-size: 40px; font-weight: 700; margin: 0 0 16px; color: #fff; line-height: 1.15; }
+.pv-contact .pvc-lead { font-size: 17px; line-height: 1.65; max-width: 640px; margin: 0 auto; color: rgb(255 255 255 / 0.78); }
+.pv-contact .pvc-channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: -72px; position: relative; }
+.pv-contact .pvc-card { display: flex; flex-direction: column; align-items: center; text-align: center; background: #fff; border-radius: 16px;
+  padding: 28px 20px 24px; border: 1px solid var(--color-line); box-shadow: 0 8px 24px rgb(12 11 10 / 0.08); color: var(--color-ink);
+  text-decoration: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.pv-contact .pvc-card:hover, .pv-contact .pvc-card:focus-visible { transform: translateY(-3px); box-shadow: 0 16px 36px rgb(114 85 34 / 0.18); border-color: var(--color-gold-200); }
+.pv-contact .pvc-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 14px; }
+.pv-contact .pvc-icon img { width: 56px; height: 56px; object-fit: cover; }
+.pv-contact .pvc-email .pvc-icon { background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-600)); }
+.pv-contact .pvc-email .pvc-icon svg { width: 26px; height: 26px; }
+.pv-contact .pvc-name { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.pv-contact .pvc-desc { font-size: 14px; color: var(--color-muted); margin-bottom: 18px; flex: 1; word-break: break-word; }
+.pv-contact .pvc-btn { display: inline-block; border-radius: 999px; padding: 9px 18px; font-size: 14px; font-weight: 600; color: #fff; }
+.pv-contact .pvc-whatsapp .pvc-btn { background: #25d366; }
+.pv-contact .pvc-messenger .pvc-btn { background: linear-gradient(135deg, #0099ff, #a033ff); }
+.pv-contact .pvc-instagram .pvc-btn { background: linear-gradient(135deg, #f9a03f, #e1306c 50%, #833ab4); }
+.pv-contact .pvc-email .pvc-btn { background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-600)); color: var(--color-ink); }
+.pv-contact .pvc-form-wrap { margin-top: 48px; scroll-margin-top: 110px; }
+.pv-contact .pvc-form-card { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid var(--color-line); border-radius: 18px;
+  padding: 36px 40px; box-shadow: 0 8px 28px rgb(12 11 10 / 0.06); }
+.pv-contact .pvc-form-card h2 { font-size: 26px; font-weight: 700; margin: 0 0 6px; }
+.pv-contact .pvc-form-sub { color: var(--color-muted); margin: 0 0 24px; font-size: 15px; }
+.pv-contact .pvc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pv-contact .pvc-form label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 16px; }
+.pv-contact .pvc-form input, .pv-contact .pvc-form textarea { display: block; width: 100%; margin-top: 6px; font: inherit; font-weight: 400;
+  font-size: 15px; padding: 12px 14px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-paper); color: var(--color-ink);
+  transition: border-color .15s, box-shadow .15s, background .15s; }
+.pv-contact .pvc-form textarea { resize: vertical; min-height: 140px; }
+.pv-contact .pvc-form input:focus, .pv-contact .pvc-form textarea:focus { outline: none; border-color: var(--color-gold-400); background: #fff; box-shadow: 0 0 0 3px rgb(207 166 74 / 0.2); }
+.pv-contact .pvc-form .pvc-invalid { border-color: #d93c5b; }
+.pv-contact .pvc-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pv-contact .pvc-submit { border: none; border-radius: 999px; padding: 13px 34px; font-size: 16px; font-weight: 600; color: var(--color-ink); cursor: pointer;
+  background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-600)); box-shadow: 0 6px 16px rgb(184 141 52 / 0.30); transition: transform .15s, box-shadow .15s; }
+.pv-contact .pvc-submit:hover { box-shadow: 0 8px 22px rgb(184 141 52 / 0.45); transform: translateY(-1px); }
+.pv-contact .htmx-request .pvc-submit { opacity: .6; pointer-events: none; transform: none; }
+.pv-contact .pvc-status { margin: 16px 0 0; padding: 12px 16px; border-radius: 10px; font-size: 15px; }
+.pv-contact .pvc-status.pvc-error { background: #fdeef1; color: #9c1f3a; }
+.pv-contact .pvc-status a { color: inherit; text-decoration: underline; font-weight: 600; }
+@media (max-width: 900px) { .pv-contact .pvc-channels { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) {
+  .pv-contact .pvc-hero { padding: 44px 0 104px; } .pv-contact .pvc-hero h1 { font-size: 30px; }
+  .pv-contact .pvc-channels { grid-template-columns: 1fr; } .pv-contact .pvc-row { grid-template-columns: 1fr; gap: 0; }
+  .pv-contact .pvc-form-card { padding: 26px 20px; } }
+@media (prefers-reduced-motion: reduce) { .pv-contact .pvc-card, .pv-contact .pvc-submit { transition: none; } }
+
+/* Data Deletion page (data_deletion.html): vantle.com/info/data-deletion layout in PageantVote ink and gold.
+   Shares the Contact Us hero (.pv-contact .pvc-hero); two cards overlap it, then a closing line. */
+.pv-deletion .pvd-body { max-width: 860px; margin-top: -72px; position: relative; }
+.pv-deletion .pvd-card { background: #fff; border: 1px solid var(--color-line); border-radius: 18px; box-shadow: 0 10px 30px rgb(12 11 10 / 0.08);
+  padding: 36px 40px; margin-bottom: 24px; }
+.pv-deletion .pvd-card h2 { font-size: 24px; font-weight: 700; margin: 0 0 22px; }
+.pv-deletion .pvd-points { display: grid; gap: 22px; }
+.pv-deletion .pvd-point { display: flex; gap: 16px; align-items: flex-start; }
+.pv-deletion .pvd-point h3 { font-family: var(--font-sans); font-size: 17px; font-weight: 700; margin: 2px 0 4px; }
+.pv-deletion .pvd-point p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--color-muted); }
+.pv-deletion .pvd-badge { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--color-gold-50); display: flex; align-items: center; justify-content: center; }
+.pv-deletion .pvd-badge svg { width: 22px; height: 22px; fill: none; stroke: var(--color-gold-600); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pv-deletion .pvd-request { background: linear-gradient(180deg, var(--color-gold-50), #fff); border-color: var(--color-gold-100); }
+.pv-deletion .pvd-steps { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 14px; }
+.pv-deletion .pvd-steps li { display: flex; align-items: flex-start; gap: 16px; font-size: 15px; line-height: 1.6; color: var(--color-muted); }
+.pv-deletion .pvd-steps li strong { color: var(--color-ink); }
+.pv-deletion .pvd-num { flex: none; width: 30px; height: 30px; margin-top: -3px; border-radius: 50%; background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-600));
+  color: var(--color-ink); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.pv-deletion .pvd-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.pv-deletion .pvd-btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 10px 20px 10px 12px; font-size: 15px; font-weight: 600;
+  color: var(--color-gold-700); background: #fff; border: 1.5px solid var(--color-gold-200); text-decoration: none; transition: background .2s, border-color .2s, transform .2s, box-shadow .2s; }
+.pv-deletion .pvd-btn:hover, .pv-deletion .pvd-btn:focus-visible { background: var(--color-gold-50); border-color: var(--color-gold-400); transform: translateY(-1px); }
+.pv-deletion .pvd-btn img { width: 26px; height: 26px; border-radius: 50%; }
+.pv-deletion .pvd-btn svg { width: 22px; height: 22px; margin: 0 2px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pv-deletion .pvd-primary { background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-600)); border-color: transparent; color: var(--color-ink); box-shadow: 0 6px 16px rgb(184 141 52 / 0.30); }
+.pv-deletion .pvd-primary:hover, .pv-deletion .pvd-primary:focus-visible { background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-600)); border-color: transparent; box-shadow: 0 8px 22px rgb(184 141 52 / 0.45); }
+.pv-deletion .pvd-more { text-align: center; color: var(--color-muted); font-size: 15px; margin: 8px 0 0; }
+.pv-deletion .pvd-more a { color: var(--color-gold-700); font-weight: 600; text-decoration: underline; }
+@media (max-width: 560px) { .pv-deletion .pvd-card { padding: 26px 20px; } .pv-deletion .pvd-btn { width: 100%; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .pv-deletion .pvd-btn { transition: none; } }
+
+/* Privacy Policy (privacy.html): vantle.com/info/privacy-policy layout in PageantVote ink and gold.
+   Dark hero, then a sticky "On this page" list beside one numbered card per section. */
+html:has(.pv-legal) { scroll-behavior: smooth; }
+.pv-legal { padding-bottom: 8px; }
+.pv-legal .pvl-wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.pv-legal .pvl-hero { color: #fff; padding: 64px 0 104px;
+  background: radial-gradient(60% 90% at 85% 10%, rgb(207 166 74 / 0.35), transparent 70%),
+              linear-gradient(135deg, var(--color-ink) 0%, var(--color-ink-soft) 55%, var(--color-gold-700) 100%); }
+.pv-legal .pvl-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--color-gold-200); background: rgb(255 255 255 / 0.08); border: 1px solid rgb(221 189 110 / 0.35); padding: 6px 12px; border-radius: 999px; }
+.pv-legal .pvl-eyebrow svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.pv-legal .pvl-hero h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 700; line-height: 1.1; margin: 18px 0 18px; color: #fff; }
+.pv-legal .pvl-intro { max-width: 760px; }
+.pv-legal .pvl-intro p { font-size: 15px; line-height: 1.75; color: rgb(255 255 255 / 0.75); margin: 0 0 12px; }
+.pv-legal .pvl-intro p:first-child { font-size: 17px; font-weight: 600; color: #fff; }
+.pv-legal .pvl-intro strong { font-weight: inherit; }
+.pv-legal .pvl-intro a { color: var(--color-gold-200); text-decoration: underline; }
+.pv-legal .pvl-layout { margin-top: -56px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; }
+.pv-legal .pvl-single { grid-template-columns: minmax(0, 1fr); }
+.pv-legal .pvl-rail { align-self: stretch; }
+.pv-legal .pvl-toc { position: sticky; top: 96px; max-height: calc(100vh - 116px); overflow: auto; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid var(--color-line); border-radius: 16px; padding: 18px 12px; box-shadow: 0 10px 30px rgb(12 11 10 / 0.06); }
+.pv-legal .pvl-toc-title { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted); margin: 0 10px 10px; }
+.pv-legal .pvl-toc a { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 10px; font-size: 13.5px; line-height: 1.4;
+  color: var(--color-ink); text-decoration: none; transition: background .15s, color .15s; }
+.pv-legal .pvl-toc a:hover { background: var(--color-gold-50); color: var(--color-gold-700); }
+.pv-legal .pvl-toc a.is-active { background: var(--color-gold-50); color: var(--color-gold-700); font-weight: 600; }
+.pv-legal .pvl-n { font-size: 11px; font-weight: 700; color: #a39c8f; font-variant-numeric: tabular-nums; }
+.pv-legal .pvl-toc a.is-active .pvl-n { color: var(--color-gold-500); }
+.pv-legal .pvl-content { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pv-legal .pvl-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 20px; background: #fff; border: 1px solid var(--color-line); border-radius: 18px;
+  padding: 28px 32px; box-shadow: 0 10px 30px rgb(12 11 10 / 0.05); scroll-margin-top: 96px; }
+.pv-legal .pvl-num { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: var(--color-ink);
+  background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-600)); box-shadow: 0 6px 16px rgb(184 141 52 / 0.30); }
+.pv-legal .pvl-body h2 { font-size: 22px; font-weight: 700; margin: 8px 0 14px; }
+.pv-legal .pvl-body h3 { font-family: var(--font-sans); font-size: 15px; font-weight: 700; margin: 22px 0 10px; color: var(--color-gold-700); }
+.pv-legal .pvl-body p { font-size: 15px; line-height: 1.8; color: var(--color-ink-soft); margin: 0 0 14px; overflow-wrap: anywhere; }
+.pv-legal .pvl-body > :last-child { margin-bottom: 0; }
+.pv-legal .pvl-body ul { list-style: none; padding: 0; margin: 4px 0 18px; display: grid; gap: 10px; }
+.pv-legal .pvl-body li { position: relative; padding: 12px 14px 12px 40px; background: var(--color-paper); border: 1px solid var(--color-line); border-radius: 12px;
+  font-size: 14.5px; line-height: 1.7; color: var(--color-ink-soft); }
+.pv-legal .pvl-body li p { margin: 0; font-size: inherit; line-height: inherit; }
+.pv-legal .pvl-body li::before { content: ""; position: absolute; left: 15px; top: 19px; width: 10px; height: 10px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-600)); }
+.pv-legal .pvl-body a { color: var(--color-gold-700); font-weight: 600; text-decoration: underline; text-decoration-color: rgb(149 112 40 / 0.35); text-underline-offset: 3px; }
+@media (max-width: 900px) {
+  .pv-legal .pvl-hero { padding: 44px 0 80px; }
+  .pv-legal .pvl-wrap { padding: 0 16px; }
+  .pv-legal .pvl-layout { grid-template-columns: 1fr; }
+  .pv-legal .pvl-toc { position: static; max-height: none; }
+  .pv-legal .pvl-card { grid-template-columns: 1fr; gap: 10px; padding: 22px 20px; }
+  .pv-legal .pvl-num { width: 36px; height: 36px; font-size: 13px; border-radius: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { html:has(.pv-legal) { scroll-behavior: auto; } .pv-legal .pvl-toc a { transition: none; } }
+
+/* Site footer (base.html): vantle.com footer layout in PageantVote ink and gold. */
+.pv-footer { background: linear-gradient(160deg, var(--color-ink-soft), var(--color-ink)); color: rgb(255 255 255 / 0.72); margin-top: 80px; font-size: 14px; }
+.pv-footer-inner { max-width: 1170px; margin: 0 auto; padding: 64px 30px 44px; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; }
+.pv-footer-brand img { height: 30px; width: auto; }
+.pv-footer-brand p { margin: 18px 0 0; max-width: 280px; line-height: 1.6; }
+.pv-footer-brand p.pv-footer-tagline { margin-top: 26px; color: rgb(255 255 255 / 0.85); font-weight: 600; letter-spacing: .04em; }
+.pv-footer-tagline span { margin: 0 8px; color: var(--color-gold-300); opacity: .7; }
+.pv-footer-col h4 { color: #fff; font-family: var(--font-sans); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin: 6px 0 16px; }
+.pv-footer-col a { display: block; color: rgb(255 255 255 / 0.72); padding: 5px 0; text-decoration: none; transition: color .2s; }
+.pv-footer-col a:hover, .pv-footer-col a:focus-visible, .pv-footer-bottom a:hover, .pv-footer-bottom a:focus-visible { color: var(--color-gold-300); }
+.pv-footer-bottom { border-top: 1px solid rgb(255 255 255 / 0.1); max-width: 1170px; margin: 0 auto; padding: 20px 30px 26px; font-size: 13px; color: rgb(255 255 255 / 0.5);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 28px; }
+.pv-footer-bottom a { color: rgb(255 255 255 / 0.5); text-decoration: none; transition: color .2s; }
+@media (max-width: 767px) {
+  .pv-footer-inner { grid-template-columns: 1fr 1fr; gap: 30px; padding: 44px 24px 30px; }
+  .pv-footer-brand { grid-column: 1 / -1; }
+  .pv-footer-bottom { padding: 18px 24px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .pv-footer-col a, .pv-footer-bottom a { transition: none; } }
+
+/* FAQ page (faq.html): vantle.com/info/faq layout in PageantVote ink and gold. Reuses the Contact Us hero (.pv-contact). */
+.pv-faq .pvc-lead a { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--color-gold-300); text-underline-offset: 3px; }
+.pv-faq .pvf-body { max-width: 860px; margin-top: -56px; position: relative; }
+.pv-faq .pvf-toc { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; background: #fff; border-radius: 16px; padding: 16px;
+  border: 1px solid var(--color-line); box-shadow: 0 10px 30px rgb(12 11 10 / 0.08); margin-bottom: 40px; }
+.pv-faq .pvf-toc a { border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 600; color: var(--color-gold-700); background: var(--color-gold-50);
+  text-decoration: none; transition: background .15s; }
+.pv-faq .pvf-toc a:hover, .pv-faq .pvf-toc a:focus-visible { background: var(--color-gold-100); }
+.pv-faq .pvf-group { margin-bottom: 36px; scroll-margin-top: 110px; }
+.pv-faq .pvf-group h2 { font-size: 24px; font-weight: 700; margin: 0 0 14px; }
+.pv-faq details { background: #fff; border: 1px solid var(--color-line); border-radius: 14px; margin-bottom: 10px; transition: box-shadow .2s, border-color .2s; }
+.pv-faq details[open] { border-color: var(--color-gold-200); box-shadow: 0 8px 22px rgb(114 85 34 / 0.10); }
+.pv-faq summary { list-style: none; cursor: pointer; padding: 18px 54px 18px 22px; font-size: 16px; font-weight: 600; position: relative; }
+.pv-faq summary::-webkit-details-marker { display: none; }
+.pv-faq summary::after { content: "+"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-size: 24px; font-weight: 400;
+  color: var(--color-gold-500); line-height: 1; }
+.pv-faq details[open] summary::after { content: "\2212"; }
+.pv-faq summary:hover { color: var(--color-gold-700); }
+.pv-faq summary:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: -2px; border-radius: 14px; }
+.pv-faq details p, .pv-faq details ul { margin: 0 22px 14px; font-size: 15px; line-height: 1.65; color: var(--color-ink-soft); }
+.pv-faq details > p:last-child, .pv-faq details > ul:last-child { margin-bottom: 20px; }
+.pv-faq details ul { padding-left: 20px; list-style: disc; }
+.pv-faq details li { margin-bottom: 6px; }
+.pv-faq details li::marker { color: var(--color-gold-500); }
+.pv-faq details a { color: var(--color-gold-700); font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-gold-200); text-underline-offset: 2px; }
+.pv-faq details a:hover { text-decoration-color: currentColor; }
+.pv-faq .pvf-help { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-top: 8px; padding: 28px 32px;
+  border-radius: 18px; color: #fff; background: linear-gradient(135deg, var(--color-ink) 0%, var(--color-ink-soft) 60%, var(--color-gold-700) 100%); }
+.pv-faq .pvf-help h2 { font-size: 22px; font-weight: 700; margin: 0 0 4px; color: #fff; }
+.pv-faq .pvf-help p { margin: 0; font-size: 15px; color: rgb(255 255 255 / 0.75); }
+.pv-faq .pvf-help .pvc-submit { text-decoration: none; display: inline-block; }
+@media (max-width: 560px) { .pv-faq .pvf-toc { justify-content: flex-start; } .pv-faq summary { padding: 16px 48px 16px 18px; } .pv-faq .pvf-help { padding: 24px 20px; } }
+@media (prefers-reduced-motion: reduce) { .pv-faq details { transition: none; } }
+
+/* How to Vote (how_to_vote.html): vantle.com/info/how-to-vote layout in PageantVote ink and gold.
+   Contact Us hero, demo video overlapping it, numbered step cards, payment tiles, tip cards, FAQ accordion, CTA. */
+.pv-htv .pvh-body { max-width: 860px; margin-top: -88px; position: relative; }
+.pv-htv .pvh-video { position: relative; border-radius: 18px; overflow: hidden; background: var(--color-ink); margin-bottom: 44px;
+  box-shadow: 0 18px 40px -12px rgb(12 11 10 / 0.35); }
+.pv-htv .pvh-video video { display: block; width: 100%; height: auto; }
+.pv-htv .pvh-video span { position: absolute; left: 14px; top: 14px; z-index: 1; background: rgb(255 255 255 / 0.92); color: var(--color-gold-700);
+  font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; }
+.pv-htv .pvh-h { font-size: 24px; font-weight: 700; margin: 0 0 16px; }
+.pv-htv .pvh-steps { list-style: none; margin: 0 0 40px; padding: 0; counter-reset: pvh; }
+.pv-htv .pvh-steps > li { position: relative; counter-increment: pvh; padding: 20px 22px 20px 84px; margin-bottom: 14px; background: #fff;
+  border: 1px solid var(--color-line); border-radius: 16px; box-shadow: var(--shadow-card); }
+.pv-htv .pvh-steps > li::before { content: counter(pvh); position: absolute; left: 22px; top: 20px; width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 19px; font-weight: 700; color: var(--color-ink);
+  background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-500)); box-shadow: 0 4px 12px rgb(184 141 52 / 0.35); }
+.pv-htv .pvh-steps h3 { font-family: var(--font-sans); font-size: 18px; font-weight: 700; margin: 2px 0 6px; letter-spacing: normal; }
+.pv-htv .pvh-steps p { font-size: 15px; line-height: 1.65; color: var(--color-ink-soft); margin: 0 0 8px; }
+.pv-htv .pvh-steps p:last-child { margin-bottom: 0; }
+.pv-htv .pvh-steps a, .pv-htv .pvh-faq a { color: var(--color-gold-700); font-weight: 600; text-decoration: underline;
+  text-decoration-color: var(--color-gold-200); text-underline-offset: 2px; }
+.pv-htv .pvh-pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.pv-htv .pvh-pill.ink { background: var(--color-ink); color: #fff; }
+.pv-htv .pvh-pill.green { background: #e3f6ec; color: #047857; }
+.pv-htv .pvh-pill.gold { background: var(--color-gold-100); color: var(--color-gold-700); }
+.pv-htv .pvh-pay { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin: 10px 0; }
+.pv-htv .pvh-pay > div { display: flex; align-items: center; gap: 12px; border: 1px solid var(--color-line); border-radius: 12px; padding: 10px 12px; background: var(--color-paper); }
+.pv-htv .pvh-pay img { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; background: #fff; flex: none; }
+.pv-htv .pvh-pay b { display: block; font-size: 14px; }
+.pv-htv .pvh-pay small { display: block; font-size: 12px; color: var(--color-muted); }
+.pv-htv .pvh-note { font-size: 13px !important; color: var(--color-muted) !important; }
+.pv-htv .pvh-tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 40px; }
+.pv-htv .pvh-tips > div { background: var(--color-gold-50); border: 1px solid var(--color-gold-100); border-radius: 16px; padding: 18px 20px; }
+.pv-htv .pvh-tips b { display: block; font-size: 15px; margin-bottom: 4px; color: var(--color-gold-700); }
+.pv-htv .pvh-tips p { font-size: 14px; line-height: 1.55; color: var(--color-ink-soft); margin: 0; }
+.pv-htv .pvh-faq { margin-bottom: 36px; }
+@media (max-width: 600px) {
+  .pv-htv .pvh-body { margin-top: -72px; }
+  .pv-htv .pvh-steps > li { padding: 74px 18px 18px; } .pv-htv .pvh-steps > li::before { left: 18px; top: 18px; } }
+
+/* Terms & Conditions (terms.html): vantle.com/info/terms-and-conditions layout in PageantVote ink and gold.
+   Dark hero with breadcrumb, sticky "On this page" rail, then one card per section with a numbered badge and
+   badge-numbered clauses. Content comes from services/terms.py, which strips the old editor's inline styles. */
+.pv-terms { background: var(--color-paper); padding-bottom: 72px; color: var(--color-ink-soft); }
+.pv-terms .pvt-wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+.pv-terms .pvt-hero { position: relative; overflow: hidden; color: #fff; padding: 72px 0 76px;
+  background: radial-gradient(1200px 400px at 85% -40%, rgb(207 166 74 / 0.4), transparent 60%),
+              linear-gradient(140deg, var(--color-ink) 0%, var(--color-ink-soft) 55%, var(--color-gold-700) 100%); }
+.pv-terms .pvt-hero::after { content: ""; position: absolute; right: -80px; bottom: -120px; width: 340px; height: 340px; border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.12); box-shadow: 0 0 0 40px rgb(255 255 255 / 0.03), 0 0 0 90px rgb(255 255 255 / 0.02); }
+.pv-terms .pvt-crumbs { display: flex; gap: 10px; margin-bottom: 14px; font-size: 13px; letter-spacing: .04em; color: rgb(255 255 255 / 0.7); }
+.pv-terms .pvt-crumbs a { color: rgb(255 255 255 / 0.85); }
+.pv-terms .pvt-crumbs a:hover { color: #fff; text-decoration: underline; }
+.pv-terms .pvt-hero h1 { font-size: clamp(34px, 5vw, 52px); font-weight: 700; line-height: 1.1; margin: 0; color: #fff; }
+
+.pv-terms .pvt-layout { max-width: 1180px; margin: -28px auto 0; padding: 0 24px; display: grid; grid-template-columns: 280px minmax(0, 1fr);
+  gap: 40px; align-items: start; position: relative; z-index: 2; }
+.pv-terms .pvt-aside { position: sticky; top: 96px; max-height: calc(100vh - 116px); overflow: auto; scrollbar-width: thin; }
+.pv-terms .pvt-toc { background: #fff; border: 1px solid var(--color-line); border-radius: 16px; padding: 18px 10px 12px; box-shadow: var(--shadow-card); }
+.pv-terms .pvt-toc-title { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--color-muted); margin: 0 12px 10px; }
+.pv-terms .pvt-toc ol { list-style: none; margin: 0; padding: 0; }
+.pv-terms .pvt-toc a { display: flex; gap: 10px; align-items: baseline; padding: 7px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.35;
+  color: var(--color-ink-soft); transition: background .15s, color .15s; }
+.pv-terms .pvt-toc a:hover, .pv-terms .pvt-toc a.is-active { background: var(--color-gold-50); color: var(--color-gold-700); }
+.pv-terms .pvt-toc a.is-active { font-weight: 600; }
+.pv-terms .pvt-toc-num { min-width: 18px; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--color-gold-300); }
+.pv-terms .pvt-toc a.is-active .pvt-toc-num { color: var(--color-gold-600); }
+.pv-terms .pvt-promos { margin-top: 20px; }
+.pv-terms .pvt-promos p { margin: 0 0 12px; }
+.pv-terms .pvt-promos img { width: 100%; height: auto; border-radius: 12px; display: block; }
+
+.pv-terms .pvt-article { min-width: 0; }
+.pv-terms .pvt-card { background: #fff; border: 1px solid var(--color-line); border-radius: 20px; padding: 32px 36px; margin-bottom: 20px;
+  box-shadow: var(--shadow-card); scroll-margin-top: 96px; }
+.pv-terms .pvt-card p, .pv-terms .pvt-card li { font-size: 15.5px; line-height: 1.75; margin: 0 0 14px; overflow-wrap: anywhere; }
+.pv-terms .pvt-card p:last-child { margin-bottom: 0; }
+.pv-terms .pvt-card a { color: var(--color-gold-600); text-decoration: underline; text-underline-offset: 2px; }
+.pv-terms .pvt-lead, .pv-terms .pvt-card p.pvt-lead { font-size: 19px; line-height: 1.6; font-weight: 500; color: var(--color-ink); margin-bottom: 20px; }
+.pv-terms .pvt-callout { margin: 24px 0 0; padding: 18px 20px 18px 22px; border-radius: 14px; background: var(--color-gold-50); border-left: 4px solid var(--color-gold-400); }
+.pv-terms .pvt-callout p { font-size: 13.5px; line-height: 1.7; letter-spacing: .01em; color: var(--color-gold-700); }
+.pv-terms .pvt-callout em { font-style: normal; }
+
+.pv-terms .pvt-head { display: flex; align-items: center; gap: 14px; margin: 0 0 20px; padding-bottom: 16px; border-bottom: 1px solid var(--color-line); }
+.pv-terms .pvt-num { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  color: var(--color-ink); background: linear-gradient(135deg, var(--color-gold-200), var(--color-gold-500)); box-shadow: 0 6px 14px rgb(184 141 52 / 0.3); }
+.pv-terms .pvt-head h2 { flex: 1; margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--color-ink); }
+.pv-terms .pvt-anchor { opacity: 0; font-size: 18px; font-weight: 600; color: var(--color-muted) !important; text-decoration: none !important; transition: opacity .15s; }
+.pv-terms .pvt-section:hover .pvt-anchor, .pv-terms .pvt-anchor:focus-visible { opacity: 1; }
+.pv-terms .pvt-anchor:hover { color: var(--color-gold-600) !important; }
+.pv-terms .pvt-body h3 { font-size: 17px; font-weight: 700; color: var(--color-ink); margin: 26px 0 10px; }
+.pv-terms .pvt-body ul { list-style: disc; padding-left: 22px; margin: 6px 0 14px; }
+.pv-terms .pvt-body ol { counter-reset: clause; list-style: none; margin: 6px 0 14px; padding: 0; }
+.pv-terms .pvt-body ol > li { counter-increment: clause; position: relative; padding-left: 46px; }
+.pv-terms .pvt-body ol > li::before { content: counter(clause); position: absolute; left: 0; top: 1px; width: 30px; height: 26px; border-radius: 8px;
+  display: grid; place-items: center; background: var(--color-gold-50); color: var(--color-gold-700); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pv-terms .pvt-body ol > li p { margin: 0 0 6px; }
+.pv-terms .pvt-body ol > li p:last-child { margin-bottom: 0; }
+.pv-terms .pvt-section:target { border-color: var(--color-gold-300); box-shadow: 0 0 0 4px rgb(207 166 74 / 0.18), var(--shadow-card); }
+.pv-terms .pvt-top { display: inline-block; margin-top: 8px; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  color: var(--color-gold-700); background: #fff; border: 1.5px solid var(--color-gold-200); }
+.pv-terms .pvt-top:hover { background: var(--color-gold-50); }
+@media (max-width: 960px) {
+  .pv-terms .pvt-layout { grid-template-columns: 1fr; gap: 20px; }
+  .pv-terms .pvt-aside { position: static; max-height: none; }
+  .pv-terms .pvt-toc ol { columns: 2; column-gap: 8px; }
+  .pv-terms .pvt-promos { display: none; } }
+@media (max-width: 600px) {
+  .pv-terms .pvt-hero { padding: 48px 0 56px; } .pv-terms .pvt-wrap, .pv-terms .pvt-layout { padding: 0 14px; }
+  .pv-terms .pvt-toc ol { columns: 1; }
+  .pv-terms .pvt-card { padding: 22px 20px; border-radius: 16px; }
+  .pv-terms .pvt-lead, .pv-terms .pvt-card p.pvt-lead { font-size: 17px; }
+  .pv-terms .pvt-body ol > li { padding-left: 40px; } }
+@media print {
+  .pv-terms .pvt-aside, .pv-terms .pvt-top, .pv-terms .pvt-anchor { display: none; }
+  .pv-terms .pvt-hero { padding: 24px 0; background: none; color: #000; } .pv-terms .pvt-hero h1 { color: #000; }
+  .pv-terms .pvt-layout { display: block; margin: 0; } .pv-terms .pvt-card { box-shadow: none; border: 0; padding: 0 0 16px; } }
+@media (prefers-reduced-motion: reduce) { .pv-terms .pvt-toc a, .pv-terms .pvt-anchor { transition: none; } }
+
+/* ---------- "Log in" window: vantle.com's login window (same sizes and layout) in PageantVote gold.
+   Markup: app/templates/auth/_login_panel.html; behaviour: app.js ([data-login], [data-login-form]). ---------- */
+.pv-login-modal { margin: 110px auto 30px; width: 420px; max-width: calc(100% - 30px); padding: 0; border: 0; background: transparent; overflow: visible; }
+@media (max-height: 760px) { .pv-login-modal { margin-top: 24px; } }
+.pv-login, .pv-login-card .pv-login { position: relative; border-radius: 20px; background: #fff; color: var(--color-ink); box-shadow: 0 24px 60px rgb(12 11 10 / .28); overflow: hidden; }
+.pv-login-card .pv-login { box-shadow: 0 14px 40px rgb(12 11 10 / .12); border: 1px solid var(--color-line); }
+.pv-login::before { content: ""; display: block; height: 6px; background: linear-gradient(90deg, var(--color-gold-300), var(--color-gold-600)); }
+.pv-login-close { position: absolute; top: 14px; right: 16px; border: 0; background: none; font-size: 28px; line-height: 1; color: #9a9384; cursor: pointer; padding: 4px; }
+.pv-login-close:hover { color: var(--color-gold-600); }
+.pv-login-body { padding: 30px 34px 26px; }
+@media (max-width: 420px) { .pv-login-body { padding: 26px 20px 22px; } }
+.pv-login-title { margin: 0 0 6px; text-align: center; font-family: var(--font-sans); font-weight: 700; font-size: 24px; letter-spacing: 0; color: var(--color-ink); }
+.pv-login-sub { margin: 0 0 22px; text-align: center; color: var(--color-muted); font-size: 14px; }
+.pv-login-btn { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; margin: 0 0 10px;
+  border: 1px solid var(--color-gold-100); border-radius: 12px; background: #fff; color: var(--color-ink); font-weight: 600; font-size: 15px;
+  text-decoration: none; transition: border-color .2s, box-shadow .2s, background .2s; cursor: pointer; }
+.pv-login-btn:hover { border-color: var(--color-gold-300); background: var(--color-gold-50); box-shadow: 0 4px 14px rgb(149 112 40 / .12); }
+.pv-login-btn svg { position: absolute; left: 16px; top: 50%; width: 22px; height: 22px; margin-top: -11px; }
+.pv-login-btn.is-disabled { opacity: .45; cursor: not-allowed; }
+.pv-login-soon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--color-gold-700); }
+.pv-login-btn.is-primary .pv-login-soon { color: #fff; }
+.pv-login-email.is-disabled input { opacity: .45; cursor: not-allowed; }
+.pv-login-btn.is-disabled:hover { border-color: var(--color-gold-100); background: #fff; box-shadow: none; }
+.pv-login-btn.is-primary { border: 0; background: linear-gradient(135deg, var(--color-gold-400), var(--color-gold-600)); color: #fff;
+  box-shadow: 0 6px 18px rgb(149 112 40 / .30); }
+.pv-login-btn.is-primary:hover { background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-500)); box-shadow: 0 8px 22px rgb(149 112 40 / .38); }
+.pv-login-btn.is-busy { opacity: .7; pointer-events: none; }
+.pv-login-btn.is-busy span::after { content: "…"; }
+.pv-login-or { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: #9a9384; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+.pv-login-or::before, .pv-login-or::after { content: ""; flex: 1; height: 1px; background: var(--color-line); }
+.pv-login-email input:not([type=hidden]) { display: block; width: 100%; height: 48px; margin: 0 0 10px; padding: 0 16px; border: 1px solid var(--color-gold-100);
+  border-radius: 12px; background: var(--color-paper); font-size: 15px; color: var(--color-ink); outline: none; }
+.pv-login-email input:focus { border-color: var(--color-gold-400); box-shadow: 0 0 0 3px rgb(207 166 74 / .2); background: #fff; }
+.pv-login-email input.is-invalid { border-color: #dc2626; box-shadow: 0 0 0 3px rgb(220 38 38 / .12); }
+.pv-login-error { margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; text-align: center; }
+.pv-login-error[hidden] { display: none; }
+.pv-login-forgot { margin: 10px 0 0; text-align: center; font-size: 13px; }
+.pv-login-forgot a { color: var(--color-gold-600); font-weight: 500; }
+.pv-login-forgot a:hover, .pv-login-terms a:hover { text-decoration: underline; }
+.pv-login-terms { margin: 14px 0 0; text-align: center; font-size: 12px; color: #9a9384; line-height: 1.5; }
+.pv-login-terms a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-line); }
+@media (prefers-reduced-motion: reduce) { .pv-login-btn { transition: none; } }

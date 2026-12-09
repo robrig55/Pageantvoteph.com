@@ -1,0 +1,32 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pagination, empty %}
+{% block title %}Premiums · Back office{% endblock %}
+{% block admin %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-3xl font-semibold">Premium memberships</h1>
+  <div class="flex flex-wrap items-center gap-2">
+    <nav class="tabs"><a href="/premiums" class="tab {{ 'tab-active' if not free }}">Paid</a><a href="/free-premiums" class="tab {{ 'tab-active' if free }}">Free</a></nav>
+    {% with placeholder="Search user or pageant", include=None %}{% include "admin/_search.html" %}{% endwith %}
+  </div>
+</div>
+<div id="list" class="mt-6">
+  {% if page.items %}
+  <div class="card overflow-x-auto"><table class="table">
+    <thead><tr><th>Since</th><th>Member</th><th>Pageant</th><th>Valid until</th><th>{{ "Given by" if free else "Transaction" }}</th></tr></thead>
+    <tbody>
+    {% for r in page.items %}
+    <tr>
+      <td class="whitespace-nowrap text-xs text-muted">{{ r.created_at|dt(None, "%b %d, %Y") }}</td>
+      <td><a href="/users/{{ r.user_id }}" class="font-medium hover:underline">{{ r.user.name }}</a></td>
+      <td><a href="/pageants/{{ r.pageant_id }}" class="text-sm hover:underline">{{ r.pageant.name }}</a></td>
+      <td class="whitespace-nowrap">{{ r.valid_until.strftime("%b %d, %Y") }} {% if r.valid_until >= today %}<span class="badge badge-green">Active</span>{% endif %}</td>
+      <td class="text-xs">{% if free %}{{ r.assigned_by.name if r.assigned_by else "—" }}{% if r.commission %} <span class="badge badge-gold">with commission</span>{% endif %}{% else %}<span class="font-mono">{{ (r.transaction.txn_id or r.transaction.reference) if r.transaction else "" }}</span>{% endif %}
+        {% if r.txn_ids %}<span class="block font-mono text-[11px] text-muted">{{ r.txn_ids|join(", ") }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(page, request, "#list") }}
+  {% else %}{{ empty("No memberships found.") }}{% endif %}
+</div>
+{% endblock %}

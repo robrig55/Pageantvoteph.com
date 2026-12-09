@@ -1,0 +1,23 @@
+{# "Get Started" call to action, shared by the home page and contestant pages. #}
+{% set _nav = site_nav() %}
+{% set _setup_url = "/pageants/new" %}
+<section class="container-x py-16">
+  <div class="pv-cta">
+    <div class="pv-cta-glow pv-cta-glow-left"></div>
+    <div class="pv-cta-glow pv-cta-glow-right"></div>
+    <div class="pv-cta-content">
+      <span class="pv-cta-pill">🚀 Get Started</span>
+      <h2>Launch Your Voting Platform <strong>Setup in Seconds</strong></h2>
+      <p>Set up your pageant voting system with powerful tools, seamless payments, and real-time results — all in one place.</p>
+      <div class="pv-cta-actions">
+        <a href="{{ _setup_url }}" class="pv-cta-primary">Set Up Voting</a>
+        <a href="/current" class="pv-cta-secondary">View Pageants</a>
+      </div>
+    </div>
+    <video class="pv-cta-video" aria-label="Demo of voting for a contestant on PageantVote" disablepictureinpicture loop muted playsinline
+           preload="none" poster="/static/video/pageantvote-voting-demo-poster.webp" data-lazy-autoplay>
+      <source src="/static/video/pageantvote-voting-demo.webm" type="video/webm">
+      <source src="/static/video/pageantvote-voting-demo.mp4" type="video/mp4">
+    </video>
+  </div>
+</section>

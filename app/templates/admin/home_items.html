@@ -1,0 +1,54 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}{{ title }} · Back office{% endblock %}
+{% block admin %}
+<h1 class="text-3xl font-semibold">{{ title }}</h1>
+<p class="mt-1 text-sm text-muted">{{ "Full-width images that rotate at the top of the homepage." if not has_link else "Image cards in the strip under the homepage banner." }}</p>
+
+<form method="post" enctype="multipart/form-data" class="card card-pad mt-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+  {{ csrf_field(request) }}<input type="hidden" name="op" value="save">
+  <div><label class="label">Title (alt text)</label><input class="input" type="text" name="title"></div>
+  {% if has_link %}<div><label class="label">Link</label><input class="input" type="text" name="link_url" placeholder="https://… or /current"></div>{% else %}<div></div>{% endif %}
+  <div class="grid gap-2"><input type="file" name="image" accept="image/*" required class="text-xs"><button class="btn btn-primary" data-busy="Uploading…">Add</button></div>
+</form>
+
+<form id="sort-form" method="post">{{ csrf_field(request) }}<input type="hidden" name="op" value="sort"><input type="hidden" name="order" id="order-field"></form>
+
+<div class="mt-6 grid gap-3" id="items">
+  {% for r in rows %}
+  <div class="card flex flex-wrap items-center gap-4 p-4" data-id="{{ r.id }}">
+    <div class="flex flex-col gap-1">
+      <button type="button" class="btn btn-ghost btn-sm !px-2" data-move="up" aria-label="Move up">↑</button>
+      <button type="button" class="btn btn-ghost btn-sm !px-2" data-move="down" aria-label="Move down">↓</button>
+    </div>
+    <img src="{{ img(r.image) }}" alt="" class="h-20 w-36 rounded-xl object-cover ring-1 ring-line">
+    <form method="post" enctype="multipart/form-data" class="grid min-w-60 grow gap-2">
+      {{ csrf_field(request) }}<input type="hidden" name="op" value="save"><input type="hidden" name="id" value="{{ r.id }}">
+      <input class="input !py-1.5" type="text" name="title" value="{{ r.title or '' }}" placeholder="Title">
+      {% if has_link %}<input class="input !py-1.5" type="text" name="link_url" value="{{ r.link_url or '' }}" placeholder="Link">{% endif %}
+      <div class="flex items-center gap-2"><input type="file" name="image" accept="image/*" class="text-xs"><button class="btn btn-ghost btn-sm">Save</button></div>
+    </form>
+    <div class="flex flex-col items-end gap-2">
+      {% if r.published %}<span class="badge badge-green">Live</span>{% else %}<span class="badge badge-gray">Hidden</span>{% endif %}
+      <form method="post">{{ csrf_field(request) }}<input type="hidden" name="id" value="{{ r.id }}"><button class="btn btn-ghost btn-sm" name="op" value="{{ 'unpublish' if r.published else 'publish' }}">{{ "Hide" if r.published else "Publish" }}</button></form>
+      <form method="post" hx-confirm="Delete this item?">{{ csrf_field(request) }}<input type="hidden" name="id" value="{{ r.id }}"><button class="btn btn-danger btn-sm" name="op" value="delete">Delete</button></form>
+    </div>
+  </div>
+  {% else %}{{ empty("Nothing here yet.") }}{% endfor %}
+</div>
+{% if rows|length > 1 %}<button class="btn btn-primary mt-4" form="sort-form">Save order</button>{% endif %}
+<script>
+(() => {
+  const list = document.getElementById("items"), field = document.getElementById("order-field");
+  const save = () => { field.value = [...list.querySelectorAll("[data-id]")].map((x) => x.dataset.id).join(","); };
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-move]"); if (!b) return;
+    const row = b.closest("[data-id]");
+    if (b.dataset.move === "up" && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+    if (b.dataset.move === "down" && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+    save();
+  });
+  save();
+})();
+</script>
+{% endblock %}

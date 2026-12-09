@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Payment simulator{% endblock %}
+{% block content %}
+<div class="container-narrow py-12">
+  <p class="rounded-xl bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200">Development payment simulator. No money moves. Set <code>GATEWAY_URL</code> and <code>GATEWAY_SECRET</code> to use the payment gateway instead.</p>
+  <div class="card card-pad mt-6 text-center">
+    <p class="eyebrow">{{ tx.payment_method }} checkout</p>
+    <p class="mt-2 text-sm text-ink-soft">{{ description }}</p>
+    <p class="mt-4 font-display text-5xl font-semibold">{{ tx.charge_currency }} {{ tx.charge_amount|money }}</p>
+    <p class="mt-2 text-xs text-muted">Package {{ tx.price|money(tx.currency) }} + fee {{ tx.processing_fee|money(tx.charge_currency) }} · {{ tx.reference }} · {{ tx.status.value }}</p>
+    {% if tx.status.value in ("pending", "processing") %}
+    <form method="post" class="mt-8 flex flex-wrap justify-center gap-3">{{ csrf_field(request) }}
+      <button class="btn btn-vote btn-lg" name="outcome" value="pay">Pay</button>
+      <button class="btn btn-danger btn-lg" name="outcome" value="fail">Decline</button>
+      <button class="btn btn-ghost btn-lg" name="outcome" value="cancel">Cancel</button>
+    </form>
+    {% else %}<p class="mt-6 text-sm text-muted">This payment is already {{ tx.status.value }}.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

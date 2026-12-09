@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination, activity_row, post_button, notes_panel, status_badge, modal, empty %}
+{% block title %}{{ u.name }} · {{ settings.app_name }}{% endblock %}
+{% block content %}
+{% set base = "/users/" ~ ref %}
+{% set staff_view = me.is_staff and u.id != me.id %}
+<div class="container-x py-10">
+  {% if staff_view %}<a href="/manage/{{ 'organizers' if as_ == 'organizer' else 'users' }}" class="text-sm text-muted hover:text-ink">← All {{ "organizers" if as_ == "organizer" else "users" }}</a>{% endif %}
+
+  {# ---------- profile header ---------- #}
+  <div class="mt-3 flex flex-wrap items-center gap-5">
+    {% if u.avatar_url and not u.removed %}<img src="{{ u.avatar_url }}" alt="" class="size-20 rounded-full object-cover ring-4 ring-white shadow-card">
+    {% else %}<span class="grid size-20 place-items-center rounded-full bg-gold-100 font-display text-3xl font-semibold text-gold-700 ring-4 ring-white shadow-card">{{ (u.first_name or u.name)[:1]|upper }}</span>{% endif %}
+    <div class="min-w-0 grow">
+      <h1 class="text-3xl font-semibold">{{ u.name }}</h1>
+      <p class="mt-1 text-sm text-muted">{{ u.email or "No email" }}{% if u.mobile_no %} · {{ u.mobile_no }}{% endif %}{% if u.age() %} · {{ u.age() }} years old{% endif %}{% if u.country %} · {{ u.country }}{% endif %}</p>
+      <div class="mt-2 flex flex-wrap gap-1.5">
+        {% if u.email_verified %}<span class="badge badge-green">Email verified</span>
+        {% else %}<a href="/verify-email{{ '?e=' ~ u.email|urlencode if u.id == me.id and u.email }}" class="badge badge-red">Email not verified</a>{% endif %}
+        {% if me.is_staff %}
+          {% if u.role.value != "user" %}<span class="badge badge-gold">{{ u.role.value|title }}</span>{% endif %}
+          {% if u.blocked %}<span class="badge badge-red">Blocked</span>{% endif %}
+          {% if u.auto_block %}<span class="badge badge-amber">Auto-block on</span>{% endif %}
+          {% if u.disabled %}<span class="badge badge-red">Disabled</span>{% endif %}
+          {% if u.removed %}<span class="badge badge-red">Removed</span>{% endif %}
+          {% if u.merged and merged_to %}<a href="/users/{{ merged_to.id }}" class="badge badge-red">Merged into {{ merged_to.name }}</a>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-ghost btn-sm" href="{{ base }}/edit">Edit {{ "user" if staff_view else "profile" }}</a>
+      {% if u.profile_url %}<a hx-boost="false" class="btn btn-ghost btn-sm" href="{{ u.profile_url }}" target="_blank" rel="noopener">Facebook</a>{% endif %}
+    </div>
+  </div>
+
+  {% if staff_view and not u.removed and not u.disabled %}
+  <div class="card mt-6 flex flex-wrap items-center gap-2 px-4 py-3">
+    <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-muted">Staff</span>
+    {{ post_button("/users/%d/simulate"|format(u.id), "Use this account", request, "btn btn-ghost btn-sm", "Act as " ~ u.name ~ "? Everything you do will be done as them.") }}
+    <button class="btn btn-ghost btn-sm" data-open="#bonus-modal">Send credits</button>
+    <button class="btn btn-ghost btn-sm" data-open="#give-premium-modal">Give premium</button>
+    <button class="btn btn-ghost btn-sm" data-open="#merge-modal">Merge another user</button>
+    <span class="ml-auto flex flex-wrap gap-2">
+      {% if u.blocked %}{{ post_button("/users/%d/unblock"|format(u.id), "Unblock", request, "btn btn-vote btn-sm", "Unblock " ~ u.name ~ "? They can vote again.") }}
+      {% else %}{{ post_button("/users/%d/block"|format(u.id), "Block", request, "btn btn-danger btn-sm", "Block " ~ u.name ~ "? They will no longer be able to vote.") }}{% endif %}
+      {% if u.auto_block %}{{ post_button("/users/%d/disable-auto-block"|format(u.id), "Turn off auto-block", request, "btn btn-ghost btn-sm") }}
+      {% else %}{{ post_button("/users/%d/enable-auto-block"|format(u.id), "Auto-block", request, "btn btn-danger btn-sm", "Block " ~ u.name ~ " automatically after their next vote?") }}{% endif %}
+      {% if u.role.value != "admin" %}{{ post_button("/users/%d/remove"|format(u.id), "Delete account", request, "btn btn-danger btn-sm", "Delete " ~ u.name ~ "'s account? This can't be undone.") }}{% endif %}
+    </span>
+  </div>
+  {% endif %}
+
+  <nav class="tabs mt-8">
+    <a href="{{ base }}" class="tab {{ 'tab-active' if tab == 'profile' }}">Activity</a>
+    <a href="{{ base }}/pageants" class="tab {{ 'tab-active' if tab == 'pageants' }}">Pageants</a>
+    <a href="{{ base }}/premium" class="tab {{ 'tab-active' if tab == 'premium' }}">Premium</a>
+    <a href="{{ base }}/account" class="tab {{ 'tab-active' if tab == 'account' }}">Account</a>
+    {% if me.is_staff %}<a href="{{ base }}/history" class="tab {{ 'tab-active' if tab == 'history' }}">History</a>{% endif %}
+  </nav>
+
+  <div class="mt-6 grid gap-6 {{ 'lg:grid-cols-[1fr_20rem]' if me.is_staff }}">
+  <div class="min-w-0" id="tab-body">
+    {% if tab in ("profile", "history") %}
+      {% if page.items %}
+      <div class="card overflow-x-auto"><table class="table"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>{% for a in page.items %}{{ activity_row(a) }}{% endfor %}</tbody></table></div>
+      {{ pagination(page, request, "#tab-body") }}
+      {% else %}{{ empty("No activity yet.") }}{% endif %}
+
+    {% elif tab == "pageants" %}
+      {% if pageants %}
+      <div class="card overflow-x-auto"><table class="table">
+        <thead><tr><th>Pageant</th><th>Status</th><th>Voting</th><th class="!text-right">Votes</th></tr></thead>
+        <tbody>{% for p in pageants %}<tr>
+          <td><a href="/pageants/{{ p.id }}" class="font-medium hover:underline">{{ p.name }}</a></td>
+          <td><span class="badge {{ 'badge-green' if p.status.value == 'published' else 'badge-gray' }}">{{ p.status.value }}</span></td>
+          <td class="whitespace-nowrap text-xs text-muted">{{ pg.duration(p) }}</td>
+          <td class="text-right tabular-nums">{{ "{:,}".format(p.votes_count) }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}{{ empty("No pageants yet.", "/pageants/new", "Create a pageant") }}{% endif %}
+
+    {% elif tab == "premium" %}
+      <input type="search" name="q" value="{{ q }}" placeholder="Search pageant" class="input mb-4 w-64 rounded-full"
+             hx-get="{{ request.url.path }}" hx-trigger="input changed delay:300ms, search" hx-target="#tab-body" hx-select="#tab-body" hx-swap="outerHTML" hx-push-url="true">
+      {% if premiums %}
+      <div class="card overflow-x-auto"><table class="table">
+        <thead><tr><th>Pageant</th><th>Valid until</th><th>Type</th><th>Transaction IDs</th></tr></thead>
+        <tbody>{% for pr in premiums %}<tr>
+          <td><a href="/pageants/{{ pr.pageant_id }}" class="font-medium hover:underline">{{ pr.pageant.name }}</a></td>
+          <td class="whitespace-nowrap">{{ pr.valid_until.strftime("%b %d, %Y") }} {% if pr.valid_until >= today %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-gray">Expired</span>{% endif %}</td>
+          <td>{{ "Paid" if pr.transaction_id else "Free" }}</td>
+          <td class="font-mono text-xs text-muted">{{ (pr.txn_ids or [])|join(", ") }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}{{ empty("No premium memberships.") }}{% endif %}
+
+    {% elif tab == "account" %}
+      <div class="grid gap-4 sm:grid-cols-3">
+        <div class="stat bg-ink text-white ring-ink"><p class="stat-label text-white/60">Current balance</p><p class="stat-value text-gold-300">{{ balance|money(symbol=True) }}</p></div>
+        <div class="stat"><p class="stat-label">Bonus received</p><p class="stat-value">{{ total_bonus|money(symbol=True) }}</p></div>
+        <div class="stat"><p class="stat-label">Withdrawn</p><p class="stat-value">{{ total_withdrawn|money(symbol=True) }}</p></div>
+      </div>
+
+      <div class="card card-pad mt-6">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div><h2 class="font-sans text-base font-semibold">Payout settings</h2><p class="text-xs text-muted">Earnings are paid to this PayPal address.</p></div>
+          {% if can_withdraw and not u.disabled %}<button class="btn btn-gold btn-sm" data-open="#withdraw-modal">Request withdrawal</button>{% endif %}
+        </div>
+        <form method="post" action="{{ base }}/edit" class="mt-4 flex flex-wrap gap-2">
+          {{ csrf_field(request) }}
+          <input type="hidden" name="from" value="account">
+          {% for k in ["first_name", "last_name", "country", "location"] %}<input type="hidden" name="{{ k }}" value="{{ u[k] or '' }}">{% endfor %}
+          <input type="hidden" name="gender" value="{{ u.gender.value if u.gender else '' }}"><input type="hidden" name="birth_date" value="{{ u.birth_date or '' }}">
+          <input type="hidden" name="email" value="{{ u.email or '' }}">{% if u.email_verified %}<input type="hidden" name="email_verified" value="1">{% endif %}<input type="hidden" name="role" value="{{ u.role.value }}">
+          <input class="input max-w-sm grow" type="email" name="paypal_email" value="{{ u.paypal_email or '' }}" placeholder="you@paypal.com">
+          <button class="btn btn-primary">Save</button>
+        </form>
+        <p class="mt-2 text-xs text-red-700">Double-check this address: payouts sent to a wrong PayPal email can't be redone.</p>
+      </div>
+
+      {% if total_pageants %}
+      <div class="mt-8" id="earnings">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <h2 class="text-xl font-semibold">Earnings by pageant</h2>
+          <input type="search" name="q" value="{{ q }}" placeholder="Search pageant" class="input w-64 rounded-full"
+                 hx-get="{{ request.url.path }}" hx-trigger="input changed delay:300ms, search" hx-target="#earnings" hx-select="#earnings" hx-swap="outerHTML">
+        </div>
+        <div class="card mt-4 overflow-x-auto"><table class="table">
+          <thead><tr><th>Pageant</th><th class="!text-center">Free votes</th><th class="!text-center">Boosts</th><th class="!text-center">Paid premium</th><th class="!text-center">Free premium</th><th class="!text-center" title="Organizer share of boost earnings">%</th><th class="!text-center">Profit</th></tr></thead>
+          <tbody>
+          {% for p, s in rows %}
+          {% set durl = base ~ "/account/" ~ p.id ~ "/" %}
+          <tr class="{{ '' if p.enabled_profit else 'opacity-60' }}">
+            <td><span class="mr-1">{{ "✓" if pg.phase(p) == "done" else "•" }}</span><a href="/pageants/{{ p.id }}" class="font-medium hover:underline {{ '' if p.enabled_profit else 'line-through' }}">{{ p.name }}</a>
+              <a href="/pageants/{{ p.id }}" class="block break-all text-xs text-muted hover:underline">{{ settings.base_url.rstrip("/") }}/pageants/{{ p.id }}</a></td>
+            <td class="text-center tabular-nums">{{ s.reg_votes_profit|money }}<button type="button" hx-get="{{ durl }}votes" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ "{:,}".format(s.reg_votes) }} votes</button></td>
+            <td class="text-center tabular-nums">{{ s.boost_votes_profit|money }}<button type="button" hx-get="{{ durl }}boosts" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ "{:,}".format(s.boost_votes) }} votes</button></td>
+            <td class="text-center tabular-nums">{{ s.reg_premium_profit|money }}<button type="button" hx-get="{{ durl }}premium" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ s.reg_premium }} users</button></td>
+            <td class="text-center tabular-nums">0.00<button type="button" hx-get="{{ durl }}free-premium" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ s.free_premium }} users</button></td>
+            <td class="text-center">{% if me.is_staff %}<button type="button" hx-get="{{ durl }}share" hx-target="#account-detail" hx-swap="innerHTML" title="Change % / see history" class="rounded-full border border-gold-300 bg-gold-50 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-gold-700 hover:bg-gold-100">{{ s.share_pct }}%</button>{% else %}<span class="font-semibold tabular-nums">{{ s.share_pct }}%</span>{% endif %}
+              {# pv1.live Pageant List reports (ph-<id>-pv/org.html; behind the pv1.live login). Admins only (user, 2026-12-08). #}
+              {% if me.role.value == "admin" %}{% set rurl = "https://pv1.live/pageantlist/reports/ph-" ~ p.id ~ "-" %}
+              <div class="mt-1 flex justify-center gap-2 text-xs font-medium">
+                <a hx-boost="false" href="{{ rurl }}pv.html" target="_blank" rel="noopener" class="text-gold-700 hover:underline" title="PV report (pv1.live)">PV</a>
+                <a hx-boost="false" href="{{ rurl }}org.html" target="_blank" rel="noopener" class="text-gold-700 hover:underline" title="Organizer report (pv1.live)">Org</a>
+              </div>{% endif %}</td>
+            <td class="whitespace-nowrap text-center"><b class="tabular-nums">{{ s.total_profit|money(p.voting_currency) }}</b>
+              {% if me.is_staff %}<div class="mt-1">{{ post_button("/pageants/%d/%s"|format(p.id, "disable-profit" if p.enabled_profit else "enable-profit"), "Exclude" if p.enabled_profit else "Include", request, "text-xs font-medium " ~ ("text-red-600" if p.enabled_profit else "text-emerald-600") ~ " hover:underline") }}</div>{% endif %}</td>
+          </tr>
+          {% else %}<tr><td colspan="7" class="py-8 text-center text-muted">No pageants match.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+        {{ pagination(page, request, "#earnings") }}
+      </div>
+      {% endif %}
+
+      <div class="mt-8 grid gap-6 lg:grid-cols-2">
+        <div class="card overflow-hidden">
+          <h3 class="border-b border-line px-5 py-3 font-sans text-sm font-semibold">Withdrawals</h3>
+          <ul class="divide-y divide-line text-sm">
+            {% for w in withdrawals %}<li class="flex items-start justify-between gap-3 px-5 py-3"><span><span class="text-xs text-muted">{{ w.created_at|dt }}</span> {{ status_badge(w.status) }}{% if w.txn_id %}<span class="block font-mono text-xs text-muted">{{ w.txn_id }}</span>{% endif %}{% if w.notes and w.status.value == "rejected" %}<span class="block text-xs text-red-700">{{ w.notes }}</span>{% endif %}</span><b class="tabular-nums {{ '' if w.status.value == 'completed' else 'text-muted' }}">{{ w.amount|money(symbol=True) }}</b></li>
+            {% else %}<li class="px-5 py-6 text-center text-muted">No withdrawals yet.</li>{% endfor %}
+          </ul>
+        </div>
+        <div class="card overflow-hidden">
+          <h3 class="border-b border-line px-5 py-3 font-sans text-sm font-semibold">Bonuses</h3>
+          <ul class="divide-y divide-line text-sm">
+            {% for b in bonuses %}<li class="flex justify-between gap-3 px-5 py-3"><span><span class="text-xs text-muted">{{ b.created_at|dt }}</span>{% if b.notes %} · {{ b.notes }}{% endif %}</span><span class="flex shrink-0 items-center gap-2"><b class="tabular-nums">{{ b.amount|money(symbol=True) }}</b>{% if me.is_staff %}{{ post_button("/users/%d/bonuses/%d/remove"|format(u.id, b.id), "Remove", request, "btn btn-ghost btn-sm text-red-700", "Remove this bonus of " ~ (b.amount|money(symbol=True)) ~ " from " ~ u.name ~ "? Their balance goes down by that amount.") }}{% endif %}</span></li>
+            {% else %}<li class="px-5 py-6 text-center text-muted">No bonuses.</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+      <p class="mt-4 text-xs text-muted">Earnings are paid 60–90 days after voting ends, once disputes are cleared. Minimum withdrawal is $10.</p>
+    {% endif %}
+  </div>
+  {% if me.is_staff %}<aside>{{ notes_panel(notes, "/users/%d/notes"|format(u.id), request) }}</aside>{% endif %}
+  </div>
+</div>
+
+{% if tab == "account" %}
+<dialog id="account-detail" class="modal" data-autoshow aria-label="Details"></dialog>
+{% call modal("withdraw-modal", "Request a withdrawal") %}
+<form method="post" action="{{ base }}/withdraw" class="grid gap-4">
+  {{ csrf_field(request) }}
+  <p class="text-sm text-muted">Balance <b class="text-ink">{{ (balance or 0)|money(symbol=True) }}</b>, paid to <b class="text-ink">{{ u.paypal_email or "no PayPal email set" }}</b>.</p>
+  <div><label class="label">Amount (USD)</label><input class="input" type="number" name="amount" step="0.01" min="10" required></div>
+  <button class="btn btn-primary justify-self-start">Submit request</button>
+</form>
+{% endcall %}
+{% endif %}
+{% if staff_view %}
+{% call modal("bonus-modal", "Send credits to " ~ u.name) %}
+<form method="post" action="/users/{{ u.id }}/bonus" class="grid gap-4">{{ csrf_field(request) }}
+  <div><label class="label">Amount (USD)</label><input class="input" type="number" name="amount" step="0.01" required><p class="hint">Use a negative amount to deduct.</p></div>
+  <div><label class="label">Note</label><input class="input" type="text" name="notes"></div>
+  <button class="btn btn-primary justify-self-start">Send</button></form>
+{% endcall %}
+{% call modal("give-premium-modal", "Give premium to " ~ u.name) %}
+<form method="post" action="/users/{{ u.id }}/give-premium" class="grid gap-4">{{ csrf_field(request) }}
+  <div><label class="label">Pageant</label><select class="input" name="pageant_id" required><option value=""></option>{% for p in staff_pageants %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+  <div class="grid grid-cols-2 gap-3"><div><label class="label">Days</label><input class="input" type="number" name="premium_days" min="1" value="30" required></div><div><label class="label">Transaction ID</label><input class="input" type="text" name="txn_id"></div></div>
+  <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="check" name="commission" value="1"> Counts as paid (organizer earns the premium commission)</label>
+  <button class="btn btn-primary justify-self-start">Give premium</button></form>
+{% endcall %}
+{% call modal("merge-modal", "Merge another user into " ~ u.name) %}
+<form method="post" action="/users/{{ u.id }}/merge" class="grid gap-4" hx-confirm="Move all of that user's data into this account?">{{ csrf_field(request) }}
+  <div><label class="label">Profile URL of the user to merge</label><input class="input" type="text" name="user_url" required placeholder="{{ settings.base_url }}/users/123"></div>
+  <button class="btn btn-danger justify-self-start">Merge</button></form>
+{% endcall %}
+{% endif %}
+{% endblock %}

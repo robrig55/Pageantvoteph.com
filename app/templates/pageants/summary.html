@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Summary · {{ p.name }}{% endblock %}
+{% block content %}
+<div class="container-x py-10">
+  <a href="/pageants/{{ p.id }}" class="text-sm text-muted hover:text-ink">← {{ p.name }}</a>
+  <h1 class="mt-3 text-3xl font-semibold sm:text-4xl">Summary</h1>
+  {% if s.missing_commission %}<p class="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">No commission rates set for {{ p.voting_currency }}. Add them in Manage → Settings → Pricing.</p>{% endif %}
+  <div class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
+    <div class="stat"><p class="stat-label">Free votes</p><p class="stat-value">{{ "{:,}".format(s.reg_votes) }}</p><p class="text-xs text-muted">{{ s.reg_votes_profit|money(p.voting_currency) }}</p></div>
+    <div class="stat"><p class="stat-label">Boost votes</p><p class="stat-value">{{ "{:,}".format(s.boost_votes) }}</p><p class="text-xs text-muted">{{ s.boost_votes_total|money(p.voting_currency) }} sold</p></div>
+    <div class="stat"><p class="stat-label">Paid premium</p><p class="stat-value">{{ s.reg_premium }}</p><p class="text-xs text-muted">{{ s.reg_premium_profit|money(p.voting_currency) }}</p></div>
+    <div class="stat"><p class="stat-label">Free premium</p><p class="stat-value">{{ s.free_premium }}</p></div>
+    <div class="stat bg-ink text-white ring-ink"><p class="stat-label text-white/60">Organizer profit</p><p class="stat-value text-gold-300">{{ s.total_profit|money(p.voting_currency) }}</p><p class="text-xs text-white/60">{{ "Included in payouts" if p.enabled_profit else "Excluded from payouts" }}</p></div>
+  </div>
+  <div class="mt-10 grid gap-8 {{ 'xl:grid-cols-2' if groups|length > 1 }}">
+    {% for label, cs in groups %}
+    <section>
+      {% if label %}<h2 class="mb-3 text-xl font-semibold">{{ label }}</h2>{% endif %}
+      <div class="card overflow-hidden"><table class="table">
+        <thead><tr><th>#</th><th>Contestant</th><th class="!text-right">Votes</th><th class="!text-right">Custom</th></tr></thead>
+        <tbody>{% for c in cs %}<tr><td class="text-muted">{{ c.number }}</td><td><a href="/pageants/{{ p.id }}/contestants/{{ c.id }}" class="font-medium hover:underline">{{ c.name }}</a></td><td class="text-right tabular-nums">{{ "{:,}".format(c.votes_count) }}</td><td class="text-right tabular-nums text-muted">{{ "{:,}".format(c.custom_votes_count) if c.custom_votes_count is not none else "—" }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

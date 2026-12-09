@@ -1,0 +1,30 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pagination, empty, phase_badge %}
+{% block title %}Pageants · Back office{% endblock %}
+{% block admin %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div><h1 class="text-3xl font-semibold">All pageants</h1><p class="mt-1 text-xs text-muted">Type draft, published, unpublished or deleted to filter by status.</p></div>
+  {% with placeholder="Search pageants", include=None %}{% include "admin/_search.html" %}{% endwith %}
+</div>
+<div id="list" class="mt-6">
+  {% if page.items %}
+  <div class="card overflow-x-auto"><table class="table">
+    <thead><tr><th>Pageant</th><th>Organizer</th><th>Status</th><th>Currency</th><th>Voting</th><th class="!text-right">Votes</th><th>Payouts</th></tr></thead>
+    <tbody>
+    {% for p in page.items %}
+    <tr>
+      <td><a href="/pageants/{{ p.id }}" class="font-medium hover:underline">{{ p.name }}</a></td>
+      <td><a href="/users/{{ p.user_id }}" class="text-sm hover:underline">{{ p.user.name }}</a></td>
+      <td><div class="flex flex-wrap gap-1"><span class="badge {{ 'badge-green' if p.status.value == 'published' else ('badge-red' if p.status.value == 'deleted' else 'badge-gray') }}">{{ p.status.value }}</span>{{ phase_badge(p) }}</div></td>
+      <td class="text-xs">{{ p.voting_currency }}</td>
+      <td class="whitespace-nowrap text-xs text-muted">{{ pg.duration(p) }}</td>
+      <td class="text-right tabular-nums">{{ "{:,}".format(p.votes_count) }}</td>
+      <td class="text-xs">{{ "Included" if p.enabled_profit else "Excluded" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(page, request, "#list") }}
+  {% else %}{{ empty("No pageants found.") }}{% endif %}
+</div>
+{% endblock %}

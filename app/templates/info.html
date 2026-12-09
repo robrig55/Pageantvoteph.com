@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}">{% if content.description %}<meta property="og:description" content="{{ content.description }}">{% endif %}<meta property="og:image" content="{{ settings.base_url }}{{ img(content.image, 'cropped', '/static/img/og-intl.jpg') }}">{% endblock %}
+{% block content %}
+<div class="container-narrow py-12">
+  <p class="eyebrow">{{ settings.app_name }}</p>
+  <h1 class="mt-1 text-3xl font-semibold sm:text-4xl">{{ content.title }}</h1>
+  {% if not content.enabled %}<p class="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">This page is disabled. Only staff can see it.</p>{% endif %}
+  {% if user and user.is_staff %}<a href="/manage/contents/{{ content.id }}" class="btn btn-ghost btn-sm mt-4">Edit page</a>{% endif %}
+  {# HTML written by staff in the content editor #}
+  <article class="prose-content card card-pad mt-8">{{ (content.script or "")|safe }}</article>
+  {% if content.area == "create-a-pageant" %}<div class="mt-8 text-center"><a href="/pageants/new" class="btn btn-gold btn-lg">Set up voting</a></div>{% endif %}
+</div>
+{% endblock %}

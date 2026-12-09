@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="container-narrow grid place-items-center py-24 text-center">
+  <p class="font-display text-7xl font-semibold text-gold-400">{{ code }}</p>
+  <p class="mt-4 max-w-md text-ink-soft">{{ message }}</p>
+  <div class="mt-8 flex gap-3"><a href="/" class="btn btn-primary">Go home</a><a href="/current" class="btn btn-ghost">Browse pageants</a></div>
+</div>
+{% endblock %}
