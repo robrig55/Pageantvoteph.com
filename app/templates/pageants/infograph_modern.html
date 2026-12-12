@@ -1,0 +1,184 @@
+{#- (No box-shadow: html2canvas draws it as a grey band.) "Top 10 - A/B" and "Top 5 - A/B" infographs (1080x1350). A: dark "race for the crown"; B: light podium.
+    Downloaded with html2canvas, so: no line-clamp/ellipsis (fixed-height boxes with overflow:hidden instead),
+    no font-variant-numeric (canvas ignores it: rank numbers use Inter), photos as background-image crops. -#}
+{% from "_macros.html" import contestant_img %}
+{% set t = ranking %}
+{% set dark = style == "a" %}
+{% macro face(c, zoom, focus=37, size="full") -%}
+background-image:url('{{ contestant_img(c, size) }}');background-size:auto {{ zoom }}%;background-position:50% {{ focus }}%
+{%- endmacro %}
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden;background:{{ '#0c0b0a' if dark else '#fbf7ec' }}}
+#board{position:relative;width:1080px;height:1350px;overflow:hidden;font-family:Inter,sans-serif}
+.pf{font-family:'Playfair Display',serif}
+.stripe{position:absolute;left:0;right:0;height:8px;background:{{ stripe }}}
+.gold-stripe{position:absolute;left:0;right:0;height:6px;background:linear-gradient(90deg,#725522,#ddbd6e,#cfa64a,#ddbd6e,#725522)}
+.box{position:absolute}
+.clip{overflow:hidden}
+{% if dark %}
+#board{color:#f5ecd2;background:#0c0b0a radial-gradient(ellipse 900px 700px at 30% 45%,rgba(207,166,74,.15),rgba(12,11,10,0) 70%)}
+.frame{position:absolute;left:22px;top:22px;right:22px;bottom:22px;border:1px solid rgba(221,189,110,.28);border-radius:22px}
+.kick{font-size:16px;letter-spacing:5px;font-weight:700;color:#ddbd6e;text-transform:uppercase}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#de3831;margin-right:12px;vertical-align:1px}
+.h1{font-weight:700;font-size:{{ 66 if title|length <= 26 else (54 if title|length <= 34 else 44) }}px;line-height:1.08;margin-top:14px;color:#fbf7ec;height:{{ 72 if title|length <= 26 else (60 if title|length <= 34 else 100) }}px}
+.sub{margin-top:12px;font-size:19px;color:#b9ad98} .sub b{color:#ead6a2;font-weight:600}
+.lab{font-size:14px;letter-spacing:4px;font-weight:700;color:#cfa64a;text-transform:uppercase;margin-bottom:14px}
+.ph{border-radius:18px;position:relative;border:2px solid #725522}
+.c1 .ph{border:3px solid #ddbd6e}
+.medal{position:absolute;left:16px;top:16px;width:60px;height:60px;border-radius:50%;text-align:center;line-height:60px;font-weight:800;font-size:28px;color:#0c0b0a;background:linear-gradient(#ead6a2,#b88d34)}
+.c2 .medal{background:linear-gradient(#f1f1f1,#a9a9a9)}
+.cn{font-weight:600;font-size:29px;line-height:1.15;margin-top:16px;color:#fbf7ec;height:34px;white-space:nowrap}
+.cv{font-size:19px;color:#b9ad98;margin-top:4px} .cv b{font-size:46px;color:#ddbd6e;font-weight:800;margin-right:4px}
+.bar{height:14px;border-radius:7px;background:#5a5650;overflow:hidden}
+.bar span{display:block;height:14px;background:linear-gradient(90deg,#b88d34,#ead6a2)}
+.mt{display:flex;justify-content:space-between;margin-top:10px;font-size:16px;color:#b9ad98} .mt b{color:#fbf7ec}
+.rows{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,72px);grid-template-columns:1fr 1fr;column-gap:40px}
+.row{display:flex;align-items:center;border-bottom:1px solid rgba(221,189,110,.16)}
+.row.last{border-bottom:0}
+.rk{width:46px;font-weight:800;font-size:28px;color:#cfa64a}
+.av{width:56px;height:56px;border-radius:50%;border:2px solid #725522;margin-right:14px;flex:none}
+.r3 .av{border:3px solid #c98a4b} .r3 .rk{color:#d99a5b}
+.rn{flex:1;min-width:0;font-size:18px;font-weight:600;line-height:1.2;color:#fbf7ec;padding-right:10px;max-height:44px;overflow:hidden}
+.rv{font-size:14px;color:#9c9282;text-align:right;white-space:nowrap}
+.rv b{font-size:24px;color:#ead6a2;font-weight:700;margin-right:3px}
+.trio{display:flex;gap:24px}
+.tc{flex:1;min-width:0;display:flex;gap:14px;align-items:center;padding:12px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(221,189,110,.22)}
+.tp{width:112px;height:160px;flex:none;border-radius:12px;border:2px solid #725522;position:relative}
+.r3 .tp{border:3px solid #c98a4b}
+.tr{position:absolute;left:8px;top:8px;width:40px;height:40px;border-radius:50%;text-align:center;line-height:38px;font-weight:800;font-size:19px;color:#ead6a2;background:#0c0b0a;border:1px solid #725522}
+.r3 .tr{background:linear-gradient(#e0a872,#a8683a);color:#0c0b0a;border:0;line-height:40px}
+.tt{min-width:0}
+.tn{font-weight:600;font-size:20px;line-height:1.15;color:#fbf7ec;max-height:70px;overflow:hidden;overflow-wrap:anywhere}
+.tv{font-size:14px;color:#9c9282;margin-top:8px} .tv b{font-size:30px;color:#ead6a2;font-weight:800;margin-right:3px}
+.foot{left:64px;right:64px;bottom:46px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(221,189,110,.22);padding-top:22px}
+.ft{font-size:18px;color:#b9ad98;line-height:1.35;white-space:pre-line;max-width:420px} .ft b{color:#fbf7ec}
+.cta{background:linear-gradient(#ddbd6e,#b88d34);color:#0c0b0a;font-weight:800;font-size:20px;padding:15px 28px;border-radius:999px;white-space:nowrap}
+{% else %}
+#board{color:#0c0b0a;background:#fbf7ec radial-gradient(ellipse 800px 520px at 50% 40%,#fffdf6,rgba(251,247,236,0) 70%)}
+.head{left:60px;right:60px;top:36px;text-align:center}
+.kick{margin-top:18px;font-size:15px;letter-spacing:5px;font-weight:700;color:#957028;text-transform:uppercase}
+.kl{display:inline-block;width:60px;height:1px;background:#cfa64a;vertical-align:5px;margin:0 18px}
+.h1{font-weight:700;font-size:{{ 56 if title|length <= 30 else (46 if title|length <= 38 else 38) }}px;line-height:1.08;margin-top:8px;height:64px;white-space:nowrap}
+.sub{margin-top:8px;font-size:17px;color:#6b6358} .sub b{color:#0c0b0a;font-weight:600}
+.podium{left:0;right:0;top:236px;height:640px;display:flex;justify-content:center;align-items:flex-end;gap:28px}
+.pod{width:282px;text-align:center} .pod.p1{width:326px}
+.pp{height:376px;border-radius:16px;border:3px solid #e6dcc6}
+.p1 .pp{height:440px;border:4px solid #cfa64a}
+.pn{font-weight:700;font-size:24px;line-height:1.12;margin-top:12px;height:54px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.p1 .pn{font-size:28px}
+.pv{font-size:15px;color:#6b6358;margin:0 0 10px} .pv b{font-size:30px;color:#0c0b0a;font-weight:800;margin-right:3px}
+.p1 .pv b{font-size:38px;color:#957028}
+.step{border-radius:12px 12px 0 0;text-align:center;color:#ead6a2;font-weight:800;font-size:30px;background:linear-gradient(#2a2724,#0c0b0a)}
+.p1 .step{height:76px;line-height:76px;font-size:40px;background:linear-gradient(#ddbd6e,#957028);color:#fff}
+.p2 .step{height:52px;line-height:52px} .p3 .step{height:34px;line-height:34px;font-size:24px}
+.rule{left:60px;right:60px;top:876px;height:2px;background:#0c0b0a}
+.lab2{left:60px;right:60px;top:900px;font-size:13px;letter-spacing:4px;font-weight:700;color:#957028;text-transform:uppercase;text-align:center}
+.strip{left:48px;right:48px;top:930px;display:flex;gap:10px}
+.mini{flex:1;min-width:0;background:#fff;border-radius:12px;padding:6px 6px 9px;border:1px solid #e6dcc6;text-align:center}
+.mp{height:196px;border-radius:8px;position:relative}
+.mr{position:absolute;left:5px;top:5px;width:28px;height:28px;border-radius:50%;background:#0c0b0a;color:#ead6a2;font-size:14px;font-weight:800;text-align:center;line-height:28px}
+.mn{font-size:13.5px;font-weight:700;line-height:1.18;height:48px;margin-top:7px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mv{font-size:12px;color:#6b6358;margin-top:3px} .mv b{font-size:18px;color:#957028;font-weight:800;margin-right:2px}
+.duo{left:60px;right:60px;top:930px;display:flex;gap:18px}
+.wide{flex:1;min-width:0;display:flex;gap:22px;align-items:center;background:#fff;border-radius:16px;padding:10px;border:1px solid #e6dcc6}
+.wp{width:180px;height:230px;flex:none;border-radius:11px}
+.wt{min-width:0;padding-right:8px}
+.wr{display:inline-block;width:52px;height:52px;border-radius:50%;background:#0c0b0a;color:#ead6a2;font-weight:800;font-size:24px;text-align:center;line-height:52px}
+.wn{font-weight:700;font-size:27px;line-height:1.15;margin-top:14px;max-height:94px;overflow:hidden}
+.wv{font-size:15px;color:#6b6358;margin-top:8px} .wv b{font-size:34px;color:#957028;font-weight:800;margin-right:3px}
+.foot{left:60px;right:60px;bottom:44px;display:flex;justify-content:space-between;align-items:center}
+.ft{font-style:italic;font-size:21px;color:#6b6358;flex:1;min-width:0;padding-right:24px;white-space:nowrap;overflow:hidden}
+.cta{background:#0c0b0a;color:#ead6a2;font-weight:700;font-size:19px;padding:13px 26px;border-radius:999px;white-space:nowrap;flex:none}
+{% endif %}
+</style>
+<script src="/static/js/vendor/html2canvas.min.js"></script>
+</head><body>
+<div id="board">
+{% if not t %}
+  <div class="box pf" style="left:60px;right:60px;top:520px;text-align:center;font-size:52px;font-weight:700">{{ title }}</div>
+  <div class="box" style="left:0;right:0;top:640px;text-align:center;font-size:28px;opacity:.7">No votes yet</div>
+{% elif dark %}
+  {% set a = t[0] %}{% set b = t[1] if t|length > 1 else None %}
+  <div class="stripe" style="top:0"></div><div class="frame"></div>
+  <div class="box" style="left:64px;right:64px;top:60px">
+    <div class="kick">{% if not ended %}<span class="dot"></span>{% endif %}{{ kicker }}</div>
+    <div class="h1 pf clip">{{ title }}</div>
+    <div class="sub">{{ when|safe }}</div>
+    <img src="/static/img/pvlogo-optim.png" alt="" style="position:absolute;right:0;top:-6px;height:30px">
+  </div>
+  {% set ph = 440 if n == 5 else 400 %}
+  <div class="box" style="left:64px;right:64px;top:250px">
+    <div class="lab">{{ "The race for the crown" if close else "Out in front" }}</div>
+    <div style="display:flex;gap:28px">
+      {% for c, cls in [(a, "c1"), (b, "c2")] %}{% if c %}
+      <div class="{{ cls }}" style="width:462px">
+        <div class="ph" style="height:{{ ph }}px;{{ face(c, 241, 40) }}"><span class="medal">{{ loop.index }}</span></div>
+        <div class="cn pf clip">{{ nm(c.name) }}</div>
+        <div class="cv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div>
+      </div>{% endif %}{% endfor %}
+    </div>
+    {% if b %}
+    <div style="margin-top:30px">
+      <div class="bar"><span style="width:{{ '%.2f'|format(pa) }}%"></span></div>
+      <div class="mt"><span>{% if close %}Only <b>{{ "{:,}".format(gap) }} votes</b> separate the top two{% else %}Leading by <b>{{ "{:,}".format(gap) }} votes</b>{% endif %}</span><span>{{ '%.1f'|format(pa) }}% · {{ '%.1f'|format(100 - pa) }}%</span></div>
+    </div>{% endif %}
+  </div>
+  {% if t|length > 2 %}
+  <div class="box" style="left:64px;right:64px;top:{{ 942 if n == 5 else 902 }}px">
+    <div class="lab">Ranks 3 – {{ t|length }}</div>
+    {% if n == 5 %}
+    <div class="trio">{% for c in t[2:] %}
+      <div class="tc{{ ' r3' if loop.first }}"><div class="tp" style="{{ face(c, 232) }}"><span class="tr">{{ loop.index + 2 }}</span></div>
+        <div class="tt"><div class="tn pf">{{ nm(c.name) }}</div><div class="tv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div></div></div>
+    {% endfor %}</div>
+    {% else %}
+    <div class="rows">{% for c in t[2:] %}
+      <div class="row{{ ' r3' if loop.first }}{{ ' last' if loop.index in [4, 8] or loop.last }}"><span class="rk">{{ loop.index + 2 }}</span>
+        <span class="av" style="{{ face(c, 241, 37, 'regular') }}"></span>
+        <span class="rn">{{ nm(c.name) }}</span><span class="rv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</span></div>
+    {% endfor %}</div>
+    {% endif %}
+  </div>{% endif %}
+  <div class="box foot">
+    {% set lines = footer.split("\n") %}
+    <div class="ft">{% for l in lines %}{% if loop.last and not loop.first %}<b>{{ l }}</b>{% else %}{{ l }}{% if not loop.last %}<br>{% endif %}{% endif %}{% endfor %}</div>
+    <div class="cta">{{ cta }}</div>
+  </div>
+{% else %}
+  <div class="gold-stripe" style="top:0"></div><div class="stripe" style="bottom:0;height:10px"></div>
+  <div class="box head">
+    <img src="/static/img/pvlogo-optim.png" alt="" style="height:28px">
+    <div class="kick"><span class="kl"></span>{{ kicker }}<span class="kl"></span></div>
+    <div class="h1 pf clip">{{ title }}</div>
+    <div class="sub">{{ when|safe }}</div>
+  </div>
+  <div class="box podium">
+    {% for i, cls in [(1, "p2"), (0, "p1"), (2, "p3")] %}{% if t|length > i %}{% set c = t[i] %}
+    <div class="pod {{ cls }}"><div class="pp" style="{{ face(c, 208) }}"></div>
+      <div class="pn pf">{{ nm(c.name) }}</div><div class="pv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div>
+      <div class="step">{{ i + 1 }}</div></div>
+    {% endif %}{% endfor %}
+  </div>
+  <div class="box rule"></div>
+  {% if t|length > 3 %}
+  <div class="box lab2">Ranks 4 – {{ t|length }}</div>
+  {% if n == 5 %}
+  <div class="box duo">{% for c in t[3:] %}
+    <div class="wide"><div class="wp" style="{{ face(c, 212) }}"></div>
+      <div class="wt"><span class="wr">{{ loop.index + 3 }}</span><div class="wn pf">{{ nm(c.name) }}</div>
+        <div class="wv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div></div></div>
+  {% endfor %}</div>
+  {% else %}
+  <div class="box strip">{% for c in t[3:] %}
+    <div class="mini"><div class="mp" style="{{ face(c, 232, 37, 'regular') }}"><span class="mr">{{ loop.index + 3 }}</span></div>
+      <div class="mn">{{ nm(c.name) }}</div><div class="mv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div></div>
+  {% endfor %}</div>
+  {% endif %}{% endif %}
+  <div class="box foot"><div class="ft pf">{{ footer }}</div><div class="cta">{{ cta }}</div></div>
+{% endif %}
+</div>
+</body></html>

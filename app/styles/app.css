@@ -532,6 +532,71 @@ html:has(.pv-legal) { scroll-behavior: smooth; }
   .pv-htv .pvh-body { margin-top: -72px; }
   .pv-htv .pvh-steps > li { padding: 74px 18px 18px; } .pv-htv .pvh-steps > li::before { left: 18px; top: 18px; } }
 
+/* Premium Membership (premium.html): How to Vote layout (.pv-htv) plus an offer card overlapping the hero
+   and a Free vs Premium comparison. */
+.pv-prem .pvc-lead b { color: var(--color-gold-300); }
+.pv-prem .pvp-buy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); background: #fff; border-radius: 20px; overflow: hidden;
+  border: 1px solid var(--color-gold-200); box-shadow: 0 18px 40px -12px rgb(12 11 10 / 0.3); margin-bottom: 44px; scroll-margin-top: 110px; }
+.pv-prem .pvp-offer { padding: 30px 28px; color: #fff; display: flex; flex-direction: column; justify-content: center;
+  background: radial-gradient(80% 80% at 100% 0%, rgb(207 166 74 / 0.45), transparent 70%),
+              linear-gradient(150deg, var(--color-ink) 0%, var(--color-ink-soft) 60%, var(--color-gold-700) 100%); }
+.pv-prem .pvp-badge { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-ink);
+  background: linear-gradient(135deg, var(--color-gold-300), var(--color-gold-500)); padding: 5px 12px; border-radius: 999px; }
+.pv-prem .pvp-big { font-family: var(--font-display); font-size: 34px; line-height: 1.1; margin: 16px 0 10px; }
+.pv-prem .pvp-big b { color: var(--color-gold-300); font-size: 48px; }
+.pv-prem .pvp-big b i { font-family: var(--font-sans); font-style: normal; font-size: 30px; font-weight: 600; margin-left: 2px; }
+.pv-prem .pvh-tips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pv-prem .pvp-price { font-size: 28px; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
+.pv-prem .pvp-price span { font-size: 14px; letter-spacing: .06em; color: var(--color-gold-300); }
+.pv-prem .pvp-price small { display: block; font-size: 14px; font-weight: 500; color: rgb(255 255 255 / 0.72); margin-top: 2px; }
+.pv-prem .pvp-action { padding: 30px 28px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.pv-prem .pvp-pick label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.pv-prem .pvp-pick select { display: block; width: 100%; font: inherit; font-size: 15px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--color-line); background: var(--color-paper); color: var(--color-ink); transition: border-color .15s, box-shadow .15s; }
+.pv-prem .pvp-pick select:focus { outline: none; border-color: var(--color-gold-400); background: #fff; box-shadow: 0 0 0 3px rgb(207 166 74 / 0.2); }
+.pv-prem .pvp-pick select.pvp-nudge { border-color: var(--color-gold-500); box-shadow: 0 0 0 4px rgb(207 166 74 / 0.35); }
+.pv-prem .pvp-go { margin-top: 10px; border-radius: 999px; padding: 8px 18px; font-weight: 600; background: var(--color-ink); color: #fff; }
+.pv-prem .pvp-cta { text-align: center; text-decoration: none; display: block; }
+.pv-prem .pvp-cta.is-idle { opacity: .55; }
+.pv-prem .pvp-cta.is-idle:hover { opacity: .8; }
+.pv-prem .pvp-fine { margin: -4px 0 0; font-size: 13px; color: var(--color-muted); text-align: center; }
+.pv-prem .pvp-offer .pvp-fine { text-align: left; margin: 10px 0 0; color: rgb(255 255 255 / 0.6); }
+.pv-prem .pvp-member { margin: 0; padding: 12px 14px; border-radius: 12px; background: #e3f6ec; color: #065f46; font-size: 15px; }
+.pv-prem .pvp-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 40px; }
+.pv-prem .pvp-compare > div { background: #fff; border: 1px solid var(--color-line); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow-card); }
+.pv-prem .pvp-compare > .is-premium { border-color: var(--color-gold-300); background: linear-gradient(180deg, var(--color-gold-50), #fff 70%);
+  box-shadow: 0 10px 28px -10px rgb(184 141 52 / 0.35); }
+.pv-prem .pvp-plan { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted); }
+.pv-prem .is-premium .pvp-plan { color: var(--color-gold-700); }
+.pv-prem .pvp-num { font-family: var(--font-display); font-size: 40px; font-weight: 700; margin: 4px 0 12px; line-height: 1; }
+.pv-prem .pvp-num small { font-family: var(--font-sans); font-size: 15px; font-weight: 500; color: var(--color-muted); }
+.pv-prem .pvp-compare ul { list-style: none; margin: 0; padding: 0; }
+.pv-prem .pvp-compare li { position: relative; padding-left: 26px; margin-bottom: 8px; font-size: 15px; line-height: 1.5; color: var(--color-ink-soft); }
+.pv-prem .pvp-compare li::before { content: "•"; position: absolute; left: 8px; color: var(--color-muted); }
+.pv-prem .is-premium li::before { content: "✓"; left: 4px; font-weight: 700; color: var(--color-gold-600); }
+/* PH only: Group Promo card (steps, note, InstaPay QR). */
+.pv-prem .pvp-group { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 0 24px; background: #fff; border: 1px solid var(--color-gold-200);
+  border-radius: 18px; padding: 24px; margin-bottom: 40px; box-shadow: var(--shadow-card); }
+.pv-prem .pvp-group-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--color-line); }
+.pv-prem .pvp-group-head .pvp-num { margin: 0; color: var(--color-gold-700); }
+.pv-prem .pvp-group-head .pvp-plan { color: var(--color-gold-700); }
+.pv-prem .pvp-group ol { margin: 0 0 16px; padding-left: 22px; list-style: decimal; }
+.pv-prem .pvp-group li { margin-bottom: 10px; font-size: 15px; line-height: 1.55; color: var(--color-ink-soft); }
+.pv-prem .pvp-group li::marker { color: var(--color-gold-600); font-weight: 700; }
+.pv-prem .pvp-group a { color: var(--color-gold-700); font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-gold-200);
+  text-underline-offset: 2px; overflow-wrap: anywhere; }
+.pv-prem .pvp-note { background: var(--color-gold-50); border-left: 4px solid var(--color-gold-400); border-radius: 12px; padding: 12px 16px; }
+.pv-prem .pvp-note b { display: block; font-size: 14px; color: var(--color-gold-700); margin-bottom: 2px; }
+.pv-prem .pvp-note p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--color-ink-soft); }
+.pv-prem .pvp-qr { margin: 0; align-self: start; text-align: center; border: 1px solid var(--color-line); border-radius: 14px; padding: 10px; background: #fff; }
+.pv-prem .pvp-qr img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.pv-prem .pvp-qr figcaption { font-size: 13px; font-weight: 600; color: var(--color-muted); margin-top: 6px; }
+@media (max-width: 720px) {
+  .pv-prem .pvp-buy, .pv-prem .pvp-compare, .pv-prem .pvh-tips, .pv-prem .pvp-group { grid-template-columns: 1fr; }
+  .pv-prem .pvp-offer, .pv-prem .pvp-action { padding: 24px 20px; }
+  .pv-prem .pvp-qr { max-width: 240px; margin: 16px auto 0; } }
+
 /* Terms & Conditions (terms.html): vantle.com/info/terms-and-conditions layout in PageantVote ink and gold.
    Dark hero with breadcrumb, sticky "On this page" rail, then one card per section with a numbered badge and
    badge-numbered clauses. Content comes from services/terms.py, which strips the old editor's inline styles. */

@@ -20,6 +20,10 @@
         </div></div>
       {% endmacro %}
       {% if is_winner and not uses_bg %}{{ colored("Header", "header", "header_color") }}{% endif %}
+      {% if modern %}
+      <div><label class="label">Title</label><input class="input" type="text" name="title" value="{{ d.title }}"></div>
+      <div><label class="label">Footer text</label><textarea class="input min-h-20" name="subtitle">{{ d.subtitle }}</textarea></div>
+      {% else %}
       {{ colored("Title", "title", "title_color") }}
       {{ colored("Subtitle" if is_winner else "Description", "subtitle", "subtitle_color", True) }}
       <div class="grid grid-cols-2 gap-3">
@@ -27,11 +31,12 @@
         <label class="flex items-center justify-between gap-2 rounded-xl bg-paper px-3 py-2 text-xs font-medium ring-1 ring-line">{{ label }}<input type="color" name="{{ name }}" value="{{ d[name] }}" class="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0"></label>
         {% endfor %}
       </div>
+      {% endif %}
       <button type="button" class="btn btn-primary w-full" id="ig-download">Download JPG</button>
     </form>
     <div id="ig-preview">
       <div class="w-full max-w-[540px] overflow-hidden rounded-2xl ring-1 ring-line shadow-card" style="aspect-ratio:1080/1350">
-        <iframe id="ig-frame" title="Infograph preview" src="/pageants/{{ p.id }}/infograph/render?{{ request.query_params|urlencode if request.query_params else 'category=' ~ category }}"
+        <iframe id="ig-frame" title="Infograph preview" src="/pageants/{{ p.id }}/infograph/render?{{ request.url.query if request.url.query else 'category=' ~ category }}"
                 style="width:1080px;height:1350px;border:0;transform:scale(.5);transform-origin:0 0"></iframe>
       </div>
       <p class="hint">Preview at 50%. Changes apply automatically.</p>
@@ -45,6 +50,7 @@ if (!window.__igDownloadBound) window.__igDownloadBound = true, document.addEven
   btn.disabled = true; btn.textContent = "Rendering…";
   try {
     const w = document.getElementById("ig-frame").contentWindow;
+    if (w.document.fonts) await w.document.fonts.ready;
     const canvas = await w.html2canvas(w.document.getElementById("board"), {width: 1080, height: 1350, scale: 1, useCORS: true});
     const a = document.createElement("a");
     a.download = {{ (p.name ~ " - " ~ category)|tojson }} + ".jpg";

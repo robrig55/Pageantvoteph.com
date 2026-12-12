@@ -33,6 +33,43 @@
   {% block head %}{% endblock %}
 </head>
 <body hx-boost="true" hx-headers='{"X-CSRF-Token": "{{ csrf_token(request) }}"}'>
+{# Loader CSS lives in <body>: boosted htmx navigation swaps only the body, so CSS in <head> would go missing. #}
+  <style>
+    .pv-loader{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgb(255 255 255/.82);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s linear .2s}
+    .pv-loader.is-on{opacity:1;visibility:visible;transition:opacity .2s ease}
+    .pv-loader-box{position:relative;width:120px;height:120px}
+    .pv-loader-box img{position:absolute;inset:0;width:100%;height:100%}
+    .pv-loader-ring{animation:pv-spin 1.1s linear infinite}
+    @keyframes pv-spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.pv-loader-ring{animation-duration:3s}}
+  </style>
+<div class="pv-loader" id="pv-loader" role="status" aria-live="polite" aria-label="Loading">
+  <div class="pv-loader-box"><img class="pv-loader-ring" src="/static/img/loading-ring.png" alt=""><img src="/static/img/loading-logo.png" alt=""></div>
+</div>
+<script>
+(function () {
+  // Show the loader only when navigation takes a while: boosted htmx page loads, plain links and form posts.
+  // In-page htmx requests (votes, filters) keep their own indicators.
+  // htmx re-runs this script when a boosted page swaps <body>: set up the listeners once only.
+  if (window.pvLoaderReady) return; window.pvLoaderReady = true;
+  var t = null, safety = null;
+  function el() { return document.getElementById("pv-loader") || { classList: { add: function () {}, remove: function () {} } }; }
+  function show() { clearTimeout(t); t = setTimeout(function () { el().classList.add("is-on"); clearTimeout(safety); safety = setTimeout(hide, 20000); }, 250); }
+  function hide() { clearTimeout(t); clearTimeout(safety); el().classList.remove("is-on"); }
+  function navLink(a, e) {
+    if (!a || a.target === "_blank" || a.hasAttribute("download") || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+    if (!/^https?:$/.test(a.protocol)) return false;
+    return !(a.pathname === location.pathname && a.search === location.search && a.hash);  // same-page #anchor
+  }
+  document.addEventListener("htmx:beforeRequest", function (e) { if (e.detail.boosted) show(); });
+  ["htmx:afterSettle", "htmx:responseError", "htmx:sendError", "htmx:timeout", "htmx:historyRestore"].forEach(function (n) { document.addEventListener(n, hide); });
+  document.addEventListener("htmx:afterRequest", function (e) { if (!e.detail.successful) hide(); });
+  // non-boosted links and forms: htmx calls preventDefault on the ones it handles, so check after all handlers ran
+  document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("a[href]"); if (!e.defaultPrevented && navLink(a, e)) show(); });
+  document.addEventListener("submit", function (e) { if (!e.defaultPrevented && e.target.target !== "_blank") show(); });
+  window.addEventListener("pageshow", hide);  // back/forward cache
+})();
+</script>
 {% set nav = site_nav() %}
 {% if simulating %}
 <div class="bg-red-600 text-white text-center text-sm py-2 px-4">

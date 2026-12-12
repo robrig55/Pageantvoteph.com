@@ -117,6 +117,23 @@ def test_login_required_redirects(browser):
 
 # ------------------------------------------------------------------ free votes
 
+def test_htmx_vote_answers_with_the_page_not_a_redirect(browser, db):
+    # The Vote button (htmx) gets the updated page straight away: one request instead of two (2026-12-12).
+    org = make_user(db, "hxorg@example.com")
+    make_user(db, "hx@example.com")
+    p, (ana, bea, _) = make_pageant(db, org)
+    browser.login("hx@example.com", "password123")
+    hx = {"HX-Request": "true"}
+    r = browser.post(f"/pageants/{p.id}/contestants/{ana.id}/vote", headers=hx)
+    assert r.status_code == 200 and 'id="vote-panel"' in r.text
+    assert "Thank you for casting your vote" in r.text            # the flash comes in the same response
+    assert "cast today&#39;s free vote" in r.text or "cast today's free vote" in r.text
+    r = browser.post(f"/pageants/{p.id}/contestants/{bea.id}/vote", headers=hx)   # same group, already used
+    assert r.status_code == 200 and "Thank you for casting" not in r.text
+    db.expire_all()
+    assert db.get(Contestant, ana.id).votes_count == 1 and db.get(Contestant, bea.id).votes_count == 0
+
+
 def test_free_vote_daily_limit_and_gender_groups(browser, db):
     org = make_user(db, "org@example.com")
     voter = make_user(db, "v@example.com")
@@ -354,6 +371,44 @@ def test_premium_gives_five_votes(browser, db):
     assert wallet.summary(db, db.get(Pageant, p.id))["reg_premium"] == 1
 
 
+def test_go_premium_opens_checkout_on_contestant_page(browser, db):
+    """After the free vote, "Go premium" opens the premium checkout right there (it used to link to the pageant page)."""
+    org = make_user(db, "org@example.com")
+    make_user(db, "v@example.com")
+    p, (ana, *_r) = make_pageant(db, org, category=Category.female_only)
+    browser.login("v@example.com", "password123")
+    browser.post(f"/pageants/{p.id}/contestants/{ana.id}/vote")
+    html = browser.get(f"/pageants/{p.id}/contestants/{ana.id}").text
+    assert 'data-open="#premium-modal">Go premium</button>' in html and '<dialog id="premium-modal"' in html
+
+
+def test_premium_membership_page_button(browser, db):
+    """premium.html: pick a pageant, then the button logs in, opens the premium checkout, or says you're already premium."""
+    from app.models import Content
+    org = make_user(db, "org@example.com")
+    make_user(db, "v@example.com")
+    p, _ = make_pageant(db, org, category=Category.female_only)
+    page = db.scalar(select(Content).where(Content.area == "premium-membership"))
+    if not page:
+        page = Content(area="premium-membership", title="Premium Membership")
+        db.add(page)
+    page.enabled = True
+    page.script = "<p>PAGEANT_SELECT</p>"  # legacy staff HTML is no longer shown
+    db.commit()
+    html = browser.get("/info/premium-membership").text           # nothing picked: a picker, the button points at it
+    assert "PAGEANT_SELECT" not in html and "Group Promo" in html
+    assert f'<option value="{p.id}">' in html and 'href="#premium-pageant"' in html
+    html = browser.get(f"/info/premium-membership?pageant_id={p.id}").text   # guest: log in, then come back here
+    assert f'href="/login?next=%2Finfo%2Fpremium-membership%3Fpageant_id%3D{p.id}" data-login' in html
+    browser.login("v@example.com", "password123")
+    html = browser.get(f"/info/premium-membership?pageant_id={p.id}").text   # member: opens the premium checkout
+    assert 'data-open="#premium-modal"' in html and '<dialog id="premium-modal"' in html and 'value="PR-USD"' in html
+    r = _checkout(browser, p, None, "PR-USD", method="stripe")
+    browser.post(f"/payment/simulate/{r.headers['location'].rsplit('/', 1)[-1]}", {"outcome": "pay"})
+    html = browser.get(f"/info/premium-membership?pageant_id={p.id}").text   # already premium
+    assert "already a premium member" in html and 'id="premium-modal"' not in html
+
+
 # ------------------------------------------------------------------ gateway callback
 
 def _signed(body: dict, secret="test-gateway-secret"):
@@ -408,6 +463,11 @@ def test_organizer_creates_pageant_and_contestant(browser, db):
     assert browser.post(f"/pageants/{p.id}/publish").status_code == 303
     assert browser.get(f"/pageants/{p.id}/votes-inventory.csv").status_code == 200
     assert browser.get(f"/pageants/{p.id}/infograph/render?category=top_contestants").status_code == 200
+    page = browser.get(f"/pageants/{p.id}/infograph").text
+    for cat, label in (("top10_a", "Top 10 - A"), ("top10_b", "Top 10 - B"), ("top5_a", "Top 5 - A"), ("top5_b", "Top 5 - B")):
+        assert label in page
+        r = browser.get(f"/pageants/{p.id}/infograph/render?category={cat}&title=Custom+Title")
+        assert r.status_code == 200 and "Custom Title" in r.text and 'id="board"' in r.text
     browser.post("/logout")
     browser.login("other@example.com", "password123")
     assert browser.get(f"/pageants/{p.id}/edit").status_code == 404

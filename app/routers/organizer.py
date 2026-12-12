@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..constants import SITE_CURRENCY, TIMEZONE_DEFAULT, TIMEZONES, currency_label, INFOGRAPH_CATEGORIES, PAYMENT_METHODS, PHOTO_LIMIT, PROMO_MULTIPLIERS
+from ..constants import SITE_CURRENCY, TIMEZONE_DEFAULT, TIMEZONES, currency_label, INFOGRAPH_CATEGORIES, INFOGRAPH_MODERN, PAYMENT_METHODS, PHOTO_LIMIT, PROMO_MULTIPLIERS
 from ..db import get_db
 from ..models import (Activity, Category, Contestant, Gender, Note, Pageant, PageantStatus, Photo, PromoVoting,
                       Transaction, TxKind, TxStatus, User, Vote)
@@ -476,20 +476,21 @@ def infograph(pageant_id: int, request: Request, category: str = "top_contestant
     defaults = {
         "background": "1", "header": "Congratulations!", "header_color": "#debc4e",
         "title": default_title if is_winner else p.name, "title_color": "#debc4e",
-        "subtitle": p.name if is_winner else pg.info_subtitle(p, category), "subtitle_color": "#ffffff",
+        "subtitle": p.name if is_winner else (_modern_footer(p, category) if category in INFOGRAPH_MODERN
+                                              else pg.info_subtitle(p, category)), "subtitle_color": "#ffffff",
         "name_color": "#ffffff", "desc_color": "#ffffff", "votes_color": "#ffffff", "label_color": "#ffffff",
         "timestamp_color": "#debc4e",
     }
     details = {k: request.query_params.get(k, v) for k, v in defaults.items()}
     return render(request, "pageants/infograph.html", {"p": p, "category": category, "d": details,
                                                        "categories": _available_infographs(p), "is_winner": is_winner,
-                                                       "uses_bg": "_new" in category})
+                                                       "uses_bg": "_new" in category, "modern": category in INFOGRAPH_MODERN})
 
 
 def _available_infographs(p: Pageant) -> dict[str, str]:
     mf = p.category == Category.male_and_female
     keys = ["top_all_new", "top_cat_new_m", "top_cat_new_f", "top_m_contestants", "top_f_contestants"] if mf \
-        else ["top_cat_new", "top_contestants"]
+        else ["top_cat_new", "top_contestants", *INFOGRAPH_MODERN]
     if pg.phase(p) == "done":
         keys = (["winner_new_m", "winner_new_f", "m_winner", "f_winner"] if mf else ["winner_new", "winner"]) + keys
     return {k: INFOGRAPH_CATEGORIES[k] for k in keys}
@@ -503,6 +504,8 @@ def infograph_render(pageant_id: int, request: Request, category: str = "top_con
          if not k.endswith("_color") or re.fullmatch(r"#[0-9a-fA-F]{6}", v)}
     g = (Gender.male if category.endswith("_m") or category.startswith(("m_", "top_m")) else
          Gender.female if category.endswith("_f") or category.startswith(("f_", "top_f")) else None)
+    if category in INFOGRAPH_MODERN:
+        return render(request, "pageants/infograph_modern.html", _modern_context(p, category, d))
     ctx = {"p": p, "category": category, "d": d, "now_local": pg.local(pg.now_utc(), p)}
     if "winner" in category:
         ctx["winner"] = (pg.top(p, 1, g) or [None])[0]
@@ -511,6 +514,47 @@ def infograph_render(pageant_id: int, request: Request, category: str = "top_con
     else:
         ctx["ranking"] = pg.top(p, 9 if category.startswith("top_cat") else 10, g)
     return render(request, "pageants/infograph_render.html", ctx)
+
+
+def _modern_footer(p: Pageant, category: str) -> str:
+    """Default footer text for the Top 10/Top 5 - A/B designs (organizers can edit it)."""
+    if INFOGRAPH_MODERN[category][1] == "a":
+        return "Congratulations to the winners!" if pg.phase(p) == "done" else "Every vote counts.\nWho will take the crown?"
+    first = re.split(r"(?<=[.!?])\s", (p.description or "").strip())[0].strip()
+    return first if first and len(first) <= 60 else "Support your favourite candidate by voting daily."
+
+
+def _nice_name(name: str) -> str:
+    """'PRINCESS KEABETSWE OFOMA' / 'Koketso MOLEFE' -> capitalised words; names typed normally are left alone."""
+    return " ".join(w.capitalize() if w.isupper() and len(w) > 1 else w for w in (name or "").split())
+
+
+def _modern_context(p: Pageant, category: str, d: dict) -> dict:
+    from ..config import settings
+    from .public import pv1_vote_host
+    n, style = INFOGRAPH_MODERN[category]
+    t = pg.top(p, n)
+    ended = pg.phase(p) == "done"
+    now = pg.local(pg.now_utc(), p)
+    end = pg.local(p.voting_end, p)
+    abbr = end.tzname() or ""
+    if not abbr or abbr[0] in "+-":  # zones without a letter abbreviation, e.g. "+08"
+        off = int(end.utcoffset().total_seconds() // 60)
+        abbr = f"UTC{'+' if off >= 0 else '−'}{abs(off) // 60}" + (f":{abs(off) % 60:02d}" if abs(off) % 60 else "")
+    when = f"As of <b>{now:%-d %b %Y}</b> &nbsp;·&nbsp; {'Voting closed' if ended else 'Voting closes'} <b>{end:%-d %b, %H:%M} {abbr}</b>"
+    share = pv1_vote_host(p) or f"{settings.base_url.split('//')[-1].rstrip('/')}/pageants/{p.id}"
+    a, b = (t + [None, None])[:2]
+    gap = (a.votes_value - b.votes_value) if a and b else 0
+    ph = pg.iana(pg.tz_key(p)) == "Asia/Manila" or (p.country or "").strip().lower() in ("philippines", "ph")
+    return {
+        "p": p, "category": category, "n": n, "style": style, "ranking": t, "ended": ended, "nm": _nice_name,
+        "title": d.get("title") or p.name, "footer": d.get("subtitle") or _modern_footer(p, category),
+        "kicker": f"{'Final results' if ended else 'Live standings'} · Top {n}", "when": when,
+        "cta": share if ended else (f"Vote now · {share}" if style == "a" else f"Vote now at {share}"),
+        "gap": gap, "close": bool(b) and gap <= max(100, b.votes_value * 0.1),
+        "pa": a.votes_value / max(1, a.votes_value + b.votes_value) * 100 if a and b else 100,
+        "stripe": "linear-gradient(90deg,#0038a8 0 40%,#fcd116 40% 46%,#fff 46% 54%,#fcd116 54% 60%,#ce1126 60%)" if ph else "linear-gradient(90deg,#725522,#ddbd6e,#cfa64a,#ddbd6e,#725522)",
+    }
 
 
 # registered last so the specific /pageants/{id}/... routes above win

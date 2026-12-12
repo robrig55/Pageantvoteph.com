@@ -52,7 +52,27 @@
             <a hx-boost="false" target="_blank" rel="nofollow noopener" href="{{ href }}" title="Share to {{ label }}" class="transition hover:scale-110"><img src="/static/img/social/{{ site }}.svg" alt="{{ label }}" width="35" height="35"></a>
             {% endfor %}
             <button type="button" data-copy="{{ share_url }}" data-copy-msg="Link copied. Paste it into WeChat to share." title="Share to WeChat" class="transition hover:scale-110"><img src="/static/img/social/wechat.svg" alt="WeChat" width="35" height="35"></button>
-            <a hx-boost="false" rel="nofollow" href="mailto:?subject={{ t }}&body={{ u }}" title="Share by email" class="transition hover:scale-110"><img src="/static/img/social/email.svg" alt="Email" width="35" height="35"></a>
+            <a hx-boost="false" target="_blank" rel="nofollow noopener" href="https://www.messenger.com/" data-messenger="{{ share_url }}" title="Share to Messenger" class="transition hover:scale-110"><img src="/static/img/social/messenger.svg" alt="Messenger" width="35" height="35"></a>
+            <script>
+            /* Messenger share (2026-12-10): phones open the Messenger app's share sheet; computers copy the link and open messenger.com. */
+            if (!window.pvMessengerShare) { window.pvMessengerShare = 1;
+              window.addEventListener('click', function (e) {
+                var a = e.target.closest && e.target.closest('[data-messenger]');
+                if (!a) return;
+                var url = a.getAttribute('data-messenger');
+                if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                  e.preventDefault(); location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); return;
+                }
+                if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () {
+                  var t = document.createElement('div');
+                  t.textContent = 'Link copied. Paste it in Messenger.';
+                  t.setAttribute('role', 'status');
+                  t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#111;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+                  document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4000);
+                });
+              }, true);
+            }
+            </script>
             <button type="button" data-copy="{{ pv1_link(p) or share_url }}" title="Copy the link to this pageant" class="btn btn-gold btn-sm ml-1">Share Link</button>
           </div>
         </div>

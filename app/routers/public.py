@@ -4,6 +4,7 @@ from __future__ import annotations
 import random
 import time
 import re
+from urllib.parse import quote
 
 import pycountry
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -12,9 +13,9 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..config import settings
-from ..constants import CONTENT_NO_PREVIEW, PAYMENT_METHODS
+from ..constants import CONTENT_NO_PREVIEW, PAYMENT_METHODS, PREMIUM_CODE
 from ..db import get_db
-from ..models import (Category, Contestant, Content, Gender, HomeCard, HomeCarouselItem, Pageant, PageantStatus,
+from ..models import (Category, Contestant, Content, Gender, HomeCard, HomeCarouselItem, Package, Pageant, PageantStatus,
                       Transaction, TxKind, TxStatus, User, Vote)
 from ..security import current_user
 from ..services import pageants as pg
@@ -200,12 +201,15 @@ def contestant_show(pageant_id: int, contestant_id: int, request: Request, tx: s
             stmt = stmt.where(Transaction.completed_at >= pg.now_utc() - timedelta(days=int(period)))
         history = Page(db, stmt.order_by(Transaction.completed_at.desc(), Transaction.id.desc()), tpage, 10)
     packages = pg.boost_packages(db, p) if p.boost_votes else []
+    premium_pkg = pg.premium_package(db, p) if p.allow_premium else None
     return render(request, "contestants/show.html", {
         "p": p, "c": c, "tx": _tx_banner(db, tx), "remaining": remaining,
         "blacklisted": bool(user and store.blacklisted_email(db, user.email)),
         "shadow_blocked": bool(user and user.blocked) or store.blocked_ip(db, ip),
         "is_premium": voting.premium_in(db, user, p.id),
         "packages": packages, "methods": payments.available_methods(db, p, packages[-1] if packages else None),
+        "premium_pkg": premium_pkg,
+        "premium_methods": payments.available_methods(db, p, premium_pkg) if premium_pkg else [],
         "promo": pg.active_promo(p), "history": history, "period": period,
         "top": pg.top(p, 999, c.gender if p.category == Category.male_and_female else None),  # top 3 shown, rest behind "Show all"
     })
@@ -233,7 +237,33 @@ def info_page(area: str, request: Request, db: Session = Depends(get_db), user=D
         return render(request, "privacy.html", {"content": content, "intro": intro, "sections": sections})
     if content.area == "terms-and-conditions":
         return render(request, "terms.html", {"content": content, "t": terms.split_sections(content.script)})
+    if content.area == "premium-membership":
+        return _premium_page(request, db, user, content)
     return render(request, "info.html", {"content": content})
+
+
+def _premium_page(request: Request, db: Session, user, content: Content):
+    """/info/premium-membership (premium.html): a pageant picker, the picked pageant's premium price, and a button
+    that opens the premium checkout (or the login window, or says the voter is already premium). Like the other info
+    pages, the text lives in the template; only the title and enabled flag come from the content row."""
+    pageants = [p for p in db.scalars(select(Pageant).where(
+        Pageant.status == PageantStatus.published, Pageant.allow_premium.is_(True),
+        Pageant.voting_end > pg.now_utc()).order_by(Pageant.name)).all()
+        if pg.active_contestants(p) and pg.premium_package(db, p)]
+    raw_id = request.query_params.get("pageant_id", "")
+    p = next((x for x in pageants if raw_id.isdigit() and x.id == int(raw_id)), None)
+    ctx = {"content": content, "pageants": pageants, "p": p, "state": "pick",
+           "default_pkg": db.scalar(select(Package).where(Package.code == f"{PREMIUM_CODE}PHP"))}
+    if p:
+        pkg = pg.premium_package(db, p)
+        ctx["pkg"] = pkg
+        if voting.premium_in(db, user, p.id):
+            ctx["state"] = "member"
+        elif not user:
+            ctx.update(state="login", login_next=quote(f"/info/premium-membership?pageant_id={p.id}", safe=""))
+        else:
+            ctx.update(state="buy", premium_pkg=pkg, premium_methods=payments.available_methods(db, p, pkg))
+    return render(request, "premium.html", ctx)
 
 
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")

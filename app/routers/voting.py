@@ -15,7 +15,7 @@ from ..models import Contestant, GatewayEvent, Package, Transaction, TxStatus, U
 from ..security import current_user, require_user
 from ..services import captcha, fx, mail, payments
 from ..services import deposits, store, voting
-from ..web import redirect, render
+from ..web import flash, redirect, render
 from .auth import _norm_email
 from .public import get_visible_pageant
 
@@ -50,6 +50,15 @@ async def free_vote(pageant_id: int, contestant_id: int, request: Request, db: S
     platform, browser = _ua(request)
     res = voting.cast_free_vote(db, user, c, ip, platform, browser, captcha_ok)
     url = _contestant_url(p.id, c.id) + ("?voted=true" if res.ok else "")
+    if request.headers.get("hx-request"):
+        # The Vote button (htmx) gets the updated page in this same response (it keeps only #vote-panel and the
+        # flash). A redirect made the browser ask again, and every request to the Berlin server from far away costs
+        # up to a second (2026-12-12). The page reads ?voted=true, so it is given that query string.
+        from .public import contestant_show
+        if res.message:
+            flash(request, res.message, res.level)
+        scope = dict(request.scope, query_string=b"voted=true" if res.ok else b"")
+        return contestant_show(p.id, c.id, Request(scope, request.receive), db=db, user=user)
     return redirect(url, request, res.message, res.level) if res.message else redirect(url)
 
 

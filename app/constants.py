@@ -117,6 +117,10 @@ INFOGRAPH_CATEGORIES = {
     "winner_new_m": "Congratulations Male Winner",
     "winner_new_f": "Congratulations Female Winner",
     "top_contestants": "Top 10 Contestants",
+    "top10_a": "Top 10 - A",
+    "top10_b": "Top 10 - B",
+    "top5_a": "Top 5 - A",
+    "top5_b": "Top 5 - B",
     "top_m_contestants": "Top 10 Male Contestants",
     "top_f_contestants": "Top 10 Female Contestants",
     "top_cat_new": "Top 9 Contestants",
@@ -124,3 +128,5 @@ INFOGRAPH_CATEGORIES = {
     "top_cat_new_f": "Top 9 Female Contestants",
     "top_all_new": "Top 5 Male & Female Contestants",
 }
+# Modern designs (2026-12-10): category -> (how many, style). A = dark "race for the crown", B = light podium.
+INFOGRAPH_MODERN = {"top10_a": (10, "a"), "top10_b": (10, "b"), "top5_a": (5, "a"), "top5_b": (5, "b")}

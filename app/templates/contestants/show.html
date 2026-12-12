@@ -107,7 +107,7 @@
           {% else %}
             <div class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
               <p class="font-semibold">{{ "You've cast all 5 of today's votes." if is_premium else "You've cast today's free vote." }}</p>
-              <p class="mt-1">{% if p.allow_premium %}Come back tomorrow to vote again.{% if not is_premium %} <a href="/pageants/{{ p.id }}" class="font-semibold underline">Go premium</a> for 5 votes a day.{% endif %}{% endif %}</p>
+              <p class="mt-1">{% if p.allow_premium %}Come back tomorrow to vote again.{% if not is_premium %} {% if premium_pkg %}<button type="button" class="font-semibold underline" data-open="#premium-modal">Go premium</button>{% else %}<a href="/info/premium-membership" class="font-semibold underline">Go premium</a>{% endif %} for 5 votes a day.{% endif %}{% endif %}</p>
             </div>
             {% if can_boost %}<div class="mt-3">{{ boost_button("w-full") }}</div>{% endif %}
           {% endif %}
@@ -136,7 +136,27 @@
           <a hx-boost="false" target="_blank" rel="nofollow noopener" href="{{ href }}" title="Share to {{ label }}" class="transition hover:scale-110"><img src="/static/img/social/{{ site }}.svg" alt="{{ label }}" width="35" height="35"></a>
           {% endfor %}
           <button type="button" data-copy="{{ share_url }}" data-copy-msg="Link copied. Paste it into WeChat to share." title="Share to WeChat" class="transition hover:scale-110"><img src="/static/img/social/wechat.svg" alt="WeChat" width="35" height="35"></button>
-          <a hx-boost="false" rel="nofollow" href="mailto:?subject={{ t }}&body={{ u }}" title="Share by email" class="transition hover:scale-110"><img src="/static/img/social/email.svg" alt="Email" width="35" height="35"></a>
+          <a hx-boost="false" target="_blank" rel="nofollow noopener" href="https://www.messenger.com/" data-messenger="{{ share_url }}" title="Share to Messenger" class="transition hover:scale-110"><img src="/static/img/social/messenger.svg" alt="Messenger" width="35" height="35"></a>
+          <script>
+          /* Messenger share (2026-12-10): phones open the Messenger app's share sheet; computers copy the link and open messenger.com. */
+          if (!window.pvMessengerShare) { window.pvMessengerShare = 1;
+            window.addEventListener('click', function (e) {
+              var a = e.target.closest && e.target.closest('[data-messenger]');
+              if (!a) return;
+              var url = a.getAttribute('data-messenger');
+              if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+                e.preventDefault(); location.href = 'fb-messenger://share/?link=' + encodeURIComponent(url); return;
+              }
+              if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () {
+                var t = document.createElement('div');
+                t.textContent = 'Link copied. Paste it in Messenger.';
+                t.setAttribute('role', 'status');
+                t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;background:#111;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+                document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4000);
+              });
+            }, true);
+          }
+          </script>
           <button type="button" data-copy="{{ pv1_contestant_link(c) or share_url }}" title="Copy the link to this candidate" class="btn btn-gold btn-sm ml-1">Share Link</button>
         </div>
         {% endif %}
@@ -239,6 +259,9 @@
     <button type="button" class="btn btn-ghost w-full" data-close>Maybe later</button>
   </div>
 </dialog>
+{% endif %}
+{% if user and premium_pkg and not is_premium %}
+  {% with id="premium-modal", c=None, packages=[premium_pkg], methods=premium_methods, title="Premium membership", promo=None %}{% include "_checkout_modal.html" %}{% endwith %}
 {% endif %}
 {% if can_boost and not cutoff %}
   {% with id="boost-modal", packages=packages, methods=methods, title="Boost votes" %}{% include "_checkout_modal.html" %}{% endwith %}

@@ -43,8 +43,9 @@ def fresh_db(monkeypatch):
         seed.seed_reference(db)
     SENT.clear()
     monkeypatch.setattr(mail, "send", lambda to, subject, body, **kw: SENT.append((to, subject, body)) or True)
-    monkeypatch.setattr(pv1, "_check", lambda key, urls, target: pv1._pending.discard(key))  # never call pv1.live
-    pv1._cache.clear()
+    monkeypatch.setattr(pv1, "_fetch", lambda: {})  # never call pv1.live
+    monkeypatch.setattr(pv1, "_links", None)
+    monkeypatch.setattr(pv1, "_retry_at", 0.0)
     yield
 
 

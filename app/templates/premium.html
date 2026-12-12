@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{# Premium Membership (/info/premium-membership): How to Vote layout (Contact Us hero, gold cards) in PageantVote ink and gold.
+   Same design as pageantvote.com's page, with PH's own terms: ₱170 for 30 days or until voting ends, Messenger for questions,
+   and the manual Group Promo (₱700 for 5 users, paid by InstaPay QR).
+   routers/public._premium_page passes: pageants (premium-enabled, open), p (picked pageant or None), pkg (its PR-<CUR>
+   package), default_pkg (PR-PHP, headline price), state = pick | login | buy | member, login_next,
+   premium_pkg/premium_methods (buy). Text lives here; only the title and enabled flag come from the content row. #}
+{% block title %}{{ content.title }} · {{ settings.app_name }}{% endblock %}
+{% block og %}<meta property="og:title" content="{{ content.title }}"><meta property="og:description" content="Get 5 votes a day instead of 1 in the pageant you support, for 30 days or until voting ends."><meta property="og:image" content="{{ settings.base_url }}/static/img/og-pageantvote.jpg">{% endblock %}
+{% block content %}
+{% set shown = pkg if pkg is defined and pkg else default_pkg %}
+{% set days = shown.validity if shown else 30 %}
+{% set messenger %}<a href="{{ settings.contact_messenger }}" target="_blank" rel="noopener">message our page</a>{% endset %}
+<div class="pv-contact pv-faq pv-htv pv-prem">
+  <section class="pvc-hero">
+    <div class="pvc-wrap">
+      <p class="pvc-eyebrow">For voters</p>
+      <h1>{{ content.title }}</h1>
+      <p class="pvc-lead">Give your favourite contestant five times the support. Premium members get <b>5 votes a day</b> instead of 1 in the pageant they choose, for {{ days }} days or until voting ends, whichever comes first.</p>
+      {% if not content.enabled %}<p class="mx-auto mt-5 w-fit rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">This page is disabled. Only staff can see it.</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="pvc-wrap pvh-body">
+    <div class="pvp-buy" id="get-premium">
+      <div class="pvp-offer">
+        <span class="pvp-badge">★ Premium</span>
+        <p class="pvp-big"><b>5<i>×</i></b> votes a day</p>
+        <p class="pvp-price">
+          {% if shown %}<span>{{ shown.currency }}</span> {{ shown.price|price }}{% endif %}
+          <small>/ {{ days }} days or until voting ends, one pageant</small>
+        </p>
+      </div>
+      <div class="pvp-action">
+        {% if pageants %}
+        <form method="get" action="/info/premium-membership" class="pvp-pick">
+          <label for="premium-pageant">Pageant you want to support</label>
+          <select id="premium-pageant" name="pageant_id" onchange="if(this.value)this.form.requestSubmit()">
+            <option value="">Choose a pageant…</option>
+            {% for x in pageants %}<option value="{{ x.id }}"{% if p and x.id == p.id %} selected{% endif %}>{{ x.name }}</option>{% endfor %}
+          </select>
+          <noscript><button type="submit" class="pvp-go">Show price</button></noscript>
+        </form>
+        {% if state == "member" %}
+          <p class="pvp-member">✓ You’re already a premium member of <b>{{ p.name }}</b>.</p>
+          <a href="/pageants/{{ p.id }}" class="pvc-submit pvp-cta">Go vote now</a>
+        {% elif state == "login" %}
+          <a href="/login?next={{ login_next }}" data-login class="pvc-submit pvp-cta">Log in to go Premium</a>
+          <p class="pvp-fine">You’ll come back here after logging in.</p>
+        {% elif state == "buy" %}
+          <a href="#premium-modal" data-open="#premium-modal" hx-boost="false" class="pvc-submit pvp-cta">Become a Premium Member</a>
+          <p class="pvp-fine">Secure checkout. GCash, PayPal, card and more.</p>
+        {% else %}
+          <a href="#premium-pageant" hx-boost="false" class="pvc-submit pvp-cta is-idle"
+             onclick="event.preventDefault();var s=document.getElementById('premium-pageant');s.focus();s.classList.add('pvp-nudge');try{s.showPicker()}catch(err){}">Become a Premium Member</a>
+          <p class="pvp-fine">Choose a pageant first.</p>
+        {% endif %}
+        {% else %}
+        <p class="pvp-member">No pageants offer premium membership right now. Check back soon.</p>
+        <a href="/current" class="pvc-submit pvp-cta">Browse pageants</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <h2 class="pvh-h">Free vs Premium</h2>
+    <div class="pvp-compare">
+      <div>
+        <p class="pvp-plan">Free voter</p>
+        <p class="pvp-num">1 <small>vote a day</small></p>
+        <ul>
+          <li>One free vote a day per pageant</li>
+          <li>Buy boosts any time for extra votes</li>
+        </ul>
+      </div>
+      <div class="is-premium">
+        <p class="pvp-plan">Premium member</p>
+        <p class="pvp-num">5 <small>votes a day</small></p>
+        <ul>
+          <li>Five votes a day for {{ days }} days or until voting ends</li>
+          <li>Give all five to your favourite contestant, or share them with other contestants</li>
+          <li>For one pageant or category, depending on the set-up</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="pvh-h">How it works</h2>
+    <ol class="pvh-steps">
+      <li>
+        <h3>Choose your pageant</h3>
+        <p>Premium is for one pageant or category at a time. Pick the one you want to support <a href="#get-premium" hx-boost="false">above</a>.</p>
+      </li>
+      <li>
+        <h3>Log in and pay</h3>
+        <p>Tap <span class="pvh-pill gold">Become a Premium Member</span>, choose how to pay and finish checkout. Single upgrades are done directly on our site.</p>
+      </li>
+      <li>
+        <h3>Vote five times a day</h3>
+        <p>Open any contestant in that pageant and tap <span class="pvh-pill green">Vote</span>. Don’t wait until the last minute: make your votes count today.</p>
+      </li>
+    </ol>
+
+    <h2 class="pvh-h">Group Promo</h2>
+    <div class="pvp-group">
+      <div class="pvp-group-head">
+        <p class="pvp-plan">5 premium users</p>
+        <p class="pvp-num">₱700 <small>for the group</small></p>
+      </div>
+      <div class="pvp-group-body">
+        <ol>
+          <li><b>Make the payment.</b> Scan the InstaPay QR code.</li>
+          <li><b>Send your proof of payment</b> to our page: <a href="{{ settings.contact_messenger }}" target="_blank" rel="noopener">{{ settings.contact_messenger|replace("https://", "") }}</a></li>
+          <li><b>Send us the 5 email addresses</b> of the users you’d like upgraded.</li>
+        </ol>
+        <div class="pvp-note">
+          <b>Note</b>
+          <p>They have to have voted first before being upgraded. Upgrades can take 6–8 hours during working hours and 12–14 hours outside them. Only group upgrades are processed manually; single upgrades should be done directly on our site.</p>
+        </div>
+      </div>
+      <figure class="pvp-qr">
+        <img src="/system/wysiwyg_images/attachments/000/000/026/original/WhatsApp_Image_2024-10-15_at_17.03.10.jpeg?1728983010" alt="InstaPay QR code for the Group Promo payment" width="200" height="200" loading="lazy">
+        <figcaption>Scan to pay ₱700</figcaption>
+      </figure>
+    </div>
+
+    <h2 class="pvh-h">Common questions</h2>
+    <div class="pvh-faq">
+      <details><summary>Can I split my five votes between contestants?</summary>
+        <p>Yes. Vote five times for your favourite contestant, or share them with other contestants in the pageant or category, depending on the set-up.</p></details>
+      <details><summary>How long does Premium last?</summary>
+        <p>{{ days }} days or until voting ends, whichever comes first.</p></details>
+      <details><summary>How do I become a Premium User?</summary>
+        <p>Choose your pageant at the top of this page and tap <b>Become a Premium Member</b>. For questions, {{ messenger }}.</p></details>
+    </div>
+
+    <div class="pvf-help">
+      <div>
+        <h2>Questions about Premium?</h2>
+        <p>Send us a message on our Facebook page.</p>
+      </div>
+      <a href="{{ settings.contact_messenger }}" target="_blank" rel="noopener" class="pvc-submit">Message us</a>
+    </div>
+  </section>
+</div>
+{% if state == "buy" %}
+  {% with id="premium-modal", c=None, packages=[premium_pkg], methods=premium_methods, title="Premium membership", promo=None %}{% include "_checkout_modal.html" %}{% endwith %}
+{% endif %}
+{% endblock %}

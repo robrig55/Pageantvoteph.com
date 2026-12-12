@@ -1,15 +1,13 @@
-"""pv1.live short links, made by hand in the pv1.live admin app (SubDomain project, tools/pageant_scraper.py):
-a pageant gets <Title>.pv1.live and each candidate <Title>.pv1.live/<slug>.
+"""pv1.live short links for the Share Link buttons: a pageant's <Title>.pv1.live and each candidate's
+<Title>.pv1.live/<slug>, made in the pv1.live Subdomains app (by hand, or by its 6am/6pm auto-run).
 
-Not every pageant has one, so a link is used only after a check shows the page exists and redirects
-back to this pageant or candidate. Names follow the admin app's rules: drop every non-alphanumeric
-character (case kept); the candidate slug is Name, or Name-Description when the pageant has several
-categories, with the contestant id appended when it would be empty or clash. The slug depends on the
-line-up when the subdomain was made, so every form is tried until one redirects to this candidate.
-A subdomain renamed in the admin app isn't found, so those keep their normal links.
+Since 2026-12-10 the links come from the app's own list, https://pv1.live/subdomains/links.json?site=<this
+site>, instead of guessing names and checking them over HTTP. That guess missed renamed subdomains and,
+because each of the 6 workers cached it separately and filled the cache in the background, the first views
+showed the normal link. A pageant or candidate not in the list keeps its normal link.
 
-Checks run in a background thread and are cached per process, so a page view never waits on pv1.live:
-the first view after a cache miss gets the normal link.
+The list is fetched once per worker and refreshed in the background every 5 minutes, so a new subdomain
+shows up within 5 minutes. If pv1.live can't be reached, the last list is kept (or normal links are used).
 """
 from __future__ import annotations
 
@@ -19,12 +17,16 @@ import time
 
 import httpx
 
-HIT_TTL = 6 * 3600   # a subdomain, once made, rarely goes away
-MISS_TTL = 10 * 60   # one made after a miss shows up within 10 minutes
+LIST_URL = "https://pv1.live/subdomains/links.json"
+FRESH = 5 * 60       # refresh the list in the background after this
+RETRY = 60           # after a failed first fetch, wait this long before blocking a page view again
+TIMEOUT = 3          # only the first fetch in a worker waits for it
 
-_cache: dict[tuple, tuple[float, str | None]] = {}
-_pending: set[tuple] = set()
 _lock = threading.Lock()
+_links: dict | None = None      # {pageant url: {"link": str, "candidates": {contestant id: str}}}
+_fetched_at = 0.0
+_retry_at = 0.0
+_refreshing = False
 
 
 def clean(text: str | None) -> str:
@@ -32,65 +34,72 @@ def clean(text: str | None) -> str:
 
 
 def subdomain_url(name: str) -> str | None:
+    """The default pv1.live name for a pageant title (the Subdomains app's rule), used by the how-to-vote sheet."""
     sub = clean(name)
     return f"https://{sub}.pv1.live" if sub else None
 
 
-def candidate_slugs(c) -> list[str]:
-    """Every slug the admin app could have given this contestant, most likely first."""
-    name, desc, cid = clean(c.name), clean(c.description), str(c.id)
-    base = [f"{name}-{desc}" if name and desc else "", name or desc]
-    multi = getattr(c.pageant.category, "value", c.pageant.category) == "male_and_female"
-    if not multi:
-        base.reverse()
-    out = []
-    for s in [*base, *(b + cid for b in base), cid]:
-        if s and s not in out:
-            out.append(s)
-    return out
+def _site() -> tuple[str, str]:
+    from ..config import settings
+    base = settings.base_url.rstrip("/")
+    return base, re.sub(r"^https?://(www\.)?", "", base)
 
 
-def _check(key: tuple, urls: list[str], target: str) -> None:
-    found, ok = None, True
-    pattern = re.compile(re.escape(target) + r"(?![0-9])")
+def _fetch() -> dict:
+    """The list for this site. Raises httpx.HTTPError / ValueError when it can't be read."""
+    _, host = _site()
+    r = httpx.get(LIST_URL, params={"site": host}, timeout=TIMEOUT)
+    r.raise_for_status()
+    data = r.json()
+    if not isinstance(data, dict):
+        raise ValueError("links.json is not an object")
+    return data
+
+
+def _refresh() -> None:
+    global _links, _fetched_at, _retry_at, _refreshing
     try:
-        with httpx.Client(timeout=5, follow_redirects=False) as client:
-            for url in urls:
-                r = client.get(url)
-                # each index.html is a meta-refresh to the page on this site
-                if r.status_code == 200 and pattern.search(r.text):
-                    found = url
-                    break
-    except httpx.HTTPError:
-        ok = False
+        data = _fetch()
+    except (httpx.HTTPError, ValueError):
+        with _lock:
+            _retry_at = time.monotonic() + RETRY
+            _refreshing = False
+        return
     with _lock:
-        _pending.discard(key)
-        if ok:
-            _cache[key] = (time.monotonic() + (HIT_TTL if found else MISS_TTL), found)
+        _links, _fetched_at, _refreshing = data, time.monotonic(), False
 
 
-def _lookup(key: tuple, urls: list[str], target: str) -> str | None:
+def _all() -> dict:
+    global _refreshing
+    now = time.monotonic()
     with _lock:
-        hit = _cache.get(key)
-        if hit and hit[0] > time.monotonic():
-            return hit[1]
-        if key in _pending:
-            return hit[1] if hit else None
-        _pending.add(key)
-    threading.Thread(target=_check, args=(key, urls, target), daemon=True).start()
-    return hit[1] if hit else None
+        if _links is not None and now - _fetched_at < FRESH:
+            return _links
+        if _refreshing:
+            return _links or {}
+        if _links is not None or now < _retry_at:
+            # stale (or failed recently): serve what we have, refresh in the background
+            if now >= _retry_at:
+                _refreshing = True
+                threading.Thread(target=_refresh, daemon=True).start()
+            return _links or {}
+        _refreshing = True
+    _refresh()  # first use in this worker: wait for it (at most TIMEOUT seconds)
+    return _links or {}
+
+
+def _entry(pageant_id) -> dict | None:
+    base, _ = _site()
+    return _all().get(f"{base}/pageants/{pageant_id}")
 
 
 def link(p) -> str | None:
-    """The pageant's pv1.live link if it has one (as far as we know right now), else None."""
-    url = subdomain_url(p.name)
-    return _lookup(("p", p.id), [url], f"/pageants/{p.id}") if url else None
+    """The pageant's pv1.live link, or None."""
+    e = _entry(p.id)
+    return e.get("link") if e else None
 
 
 def contestant_link(c) -> str | None:
-    """The candidate's pv1.live link if it has one, else None. Only looked for once the pageant has one."""
-    base = link(c.pageant)
-    if not base:
-        return None
-    urls = [f"{base}/{s}" for s in candidate_slugs(c)]
-    return _lookup(("c", c.id), urls, f"/pageants/{c.pageant_id}/contestants/{c.id}")
+    """The candidate's pv1.live link, or None."""
+    e = _entry(c.pageant_id)
+    return (e.get("candidates") or {}).get(str(c.id)) if e else None
