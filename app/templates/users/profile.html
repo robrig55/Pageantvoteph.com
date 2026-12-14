@@ -5,7 +5,7 @@
 {% set base = "/users/" ~ ref %}
 {% set staff_view = me.is_staff and u.id != me.id %}
 {# Account tab: wider page, and pageant names on one line on desktop (user, 2026-12-14). #}
-{% if tab == "account" %}<style>.acct-wide{max-width:112rem}@media (min-width:1024px){.acct-name{white-space:nowrap}}</style>{% endif %}
+{% if tab == "account" %}<style>.acct-wide{max-width:96rem}@media (min-width:1024px){.acct-name{white-space:nowrap}}</style>{% endif %}
 <div class="container-x py-10 {{ 'acct-wide' if tab == 'account' }}">
   {% if staff_view %}<a href="/manage/{{ 'organizers' if as_ == 'organizer' else 'users' }}" class="text-sm text-muted hover:text-ink">← All {{ "organizers" if as_ == "organizer" else "users" }}</a>{% endif %}
 
