@@ -163,7 +163,13 @@ def account_detail(user_ref: str, pageant_id: int, kind: str, request: Request, 
         gone = sorted((c for c in p.contestants if c.deleted and c.id in voted), key=lambda c: c.id)
         rows = [{"c": c, "regular": sums.get((c.id, False), 0), "boost": sums.get((c.id, True), 0)}
                 for c in [*pg.active_contestants(p), *gone]]
-        ctx.update(rows=rows, regular=sum(r["regular"] for r in rows), boost=sum(r["boost"] for r in rows))
+        # Male candidates first, then female, each with its own subtotal (only split when both are present).
+        groups = [(label, [r for r in rows if r["c"].gender == g]) for label, g in
+                  (("Male candidates", Gender.male), ("Female candidates", Gender.female))]
+        groups = [(label, rs, sum(r["regular"] for r in rs), sum(r["boost"] for r in rs)) for label, rs in groups if rs]
+        if len(groups) < 2:
+            groups = [(None, rows, 0, 0)]
+        ctx.update(rows=rows, groups=groups, regular=sum(r["regular"] for r in rows), boost=sum(r["boost"] for r in rows))
     elif kind == "boosts":
         votes = db.scalars(select(Vote).where(Vote.contestant_id.in_(live), Vote.bought.is_(True))
                            .options(selectinload(Vote.contestant), selectinload(Vote.transaction))

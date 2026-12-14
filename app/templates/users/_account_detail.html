@@ -15,9 +15,13 @@
   </div>
   {% if rows %}
   <div class="card mt-5 overflow-x-auto"><table class="table">
-    <thead><tr><th>Candidate</th><th class="!text-right">Regular</th><th class="!text-right">Boost</th><th class="!text-right">Total</th></tr></thead>
-    <tbody>{% for r in rows %}<tr><td>{{ cand(r.c) }}</td><td class="text-right tabular-nums">{{ r.regular|num }}</td><td class="text-right tabular-nums">{{ r.boost|num }}</td><td class="text-right font-semibold tabular-nums">{{ (r.regular + r.boost)|num }}</td></tr>{% endfor %}</tbody>
-    <tfoot><tr class="bg-stone-50 font-semibold"><td class="px-4 py-3">Total</td><td class="px-4 py-3 text-right tabular-nums">{{ regular|num }}</td><td class="px-4 py-3 text-right tabular-nums">{{ boost|num }}</td><td class="px-4 py-3 text-right tabular-nums">{{ (regular + boost)|num }}</td></tr></tfoot>
+    <thead><tr><th>Candidate</th><th class="!text-center">Regular</th><th class="!text-center">Boost</th><th class="!text-center">Total</th></tr></thead>
+    {% for label, grows, greg, gboost in groups %}<tbody>
+      {% if label %}<tr class="bg-stone-50"><td colspan="4" class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted">{{ label }}</td></tr>{% endif %}
+      {% for r in grows %}<tr><td>{{ cand(r.c) }}</td><td class="text-center tabular-nums">{{ r.regular|num }}</td><td class="text-center tabular-nums">{{ r.boost|num }}</td><td class="text-center font-semibold tabular-nums">{{ (r.regular + r.boost)|num }}</td></tr>{% endfor %}
+      {% if label %}<tr class="font-semibold"><td class="px-4 py-3">{{ label.split()[0] }} total</td><td class="px-4 py-3 text-center tabular-nums">{{ greg|num }}</td><td class="px-4 py-3 text-center tabular-nums">{{ gboost|num }}</td><td class="px-4 py-3 text-center tabular-nums">{{ (greg + gboost)|num }}</td></tr>{% endif %}
+    </tbody>{% endfor %}
+    <tfoot><tr class="bg-stone-50 font-semibold"><td class="px-4 py-3">Total</td><td class="px-4 py-3 text-center tabular-nums">{{ regular|num }}</td><td class="px-4 py-3 text-center tabular-nums">{{ boost|num }}</td><td class="px-4 py-3 text-center tabular-nums">{{ (regular + boost)|num }}</td></tr></tfoot>
   </table></div>
   {% endif %}
 

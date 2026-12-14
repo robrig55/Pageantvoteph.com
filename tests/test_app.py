@@ -879,6 +879,7 @@ def test_account_tab_detail_popups(browser, db):
     make_user(db, "stranger@example.com")
     p, (ana, bea, gone) = make_pageant(db, org)
     gone.deleted = True   # deleted contestant: still listed and still earns the organizer
+    bea.gender = Gender.male   # popup lists male candidates (with subtotal) before female
     pkg = db.scalar(select(Package).where(Package.code.like("PV-USD-%")))
     tx = Transaction(reference="ref-1", kind=TxKind.boost, status=TxStatus.completed, user_id=fan.id, package_id=pkg.id,
                      pageant_id=p.id, contestant_id=ana.id, price=Decimal("5"), currency="USD", quantity=10,
@@ -899,6 +900,9 @@ def test_account_tab_detail_popups(browser, db):
     r = browser.get(f"/users/{org.id}/account/{p.id}/votes")
     assert r.status_code == 200 and "Regular votes" in r.text and ">9<" in r.text and ">10<" in r.text and ">19<" in r.text
     assert f'href="/pageants/{p.id}/contestants/{ana.id}"' in r.text
+    t = r.text
+    assert t.index("Male candidates") < t.index(f"contestants/{bea.id}") < t.index("Male total") \
+        < t.index("Female candidates") < t.index(f"contestants/{ana.id}") < t.index("Female total")
     assert f"Candidate #{gone.id}" in r.text and f'contestants/{gone.id}"' not in r.text   # organizer: no link
     assert wallet.summary(db, p)["reg_votes"] == 9
     r = browser.get(f"/users/{org.id}/account/{p.id}/boosts").text
