@@ -896,6 +896,7 @@ def test_account_tab_detail_popups(browser, db):
     browser.login("org@example.com", "password123")
     page = browser.get(f"/users/{org.id}/account").text
     assert ">Account</a>" in page and ">Earnings</a>" not in page
+    assert "acct-wide" in page and 'class="acct-name' in page   # Account tab: wider page, one-line pageant names
     assert f'hx-get="/users/{org.id}/account/{p.id}/boosts"' in page
     r = browser.get(f"/users/{org.id}/account/{p.id}/votes")
     assert r.status_code == 200 and "Regular votes" in r.text and ">9<" in r.text and ">10<" in r.text and ">19<" in r.text

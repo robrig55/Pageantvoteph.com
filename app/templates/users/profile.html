@@ -4,7 +4,9 @@
 {% block content %}
 {% set base = "/users/" ~ ref %}
 {% set staff_view = me.is_staff and u.id != me.id %}
-<div class="container-x py-10">
+{# Account tab: wider page, and pageant names on one line on desktop (user, 2026-12-14). #}
+{% if tab == "account" %}<style>.acct-wide{max-width:112rem}@media (min-width:1024px){.acct-name{white-space:nowrap}}</style>{% endif %}
+<div class="container-x py-10 {{ 'acct-wide' if tab == 'account' }}">
   {% if staff_view %}<a href="/manage/{{ 'organizers' if as_ == 'organizer' else 'users' }}" class="text-sm text-muted hover:text-ink">← All {{ "organizers" if as_ == "organizer" else "users" }}</a>{% endif %}
 
   {# ---------- profile header ---------- #}
@@ -129,7 +131,7 @@
           {% for p, s in rows %}
           {% set durl = base ~ "/account/" ~ p.id ~ "/" %}
           <tr class="{{ '' if p.enabled_profit else 'opacity-60' }}">
-            <td><span class="mr-1">{{ "✓" if pg.phase(p) == "done" else "•" }}</span><a href="/pageants/{{ p.id }}" class="font-medium hover:underline {{ '' if p.enabled_profit else 'line-through' }}">{{ p.name }}</a>
+            <td><span class="mr-1">{{ "✓" if pg.phase(p) == "done" else "•" }}</span><a href="/pageants/{{ p.id }}" class="acct-name font-medium hover:underline {{ '' if p.enabled_profit else 'line-through' }}">{{ p.name }}</a>
               <a href="/pageants/{{ p.id }}" class="block break-all text-xs text-muted hover:underline">{{ settings.base_url.rstrip("/") }}/pageants/{{ p.id }}</a></td>
             <td class="text-center tabular-nums">{{ s.reg_votes_profit|money }}<button type="button" hx-get="{{ durl }}votes" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ "{:,}".format(s.reg_votes) }} votes</button></td>
             <td class="text-center tabular-nums">{{ s.boost_votes_profit|money }}<button type="button" hx-get="{{ durl }}boosts" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ "{:,}".format(s.boost_votes) }} votes</button></td>
