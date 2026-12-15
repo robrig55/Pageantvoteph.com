@@ -42,9 +42,9 @@
   .t9 .ttl{left:8px;right:0;top:203px;text-align:center;white-space:nowrap}
   .t9 .ttl .stack{display:inline-block;font-family:'Mokoto','Audiowide',sans-serif;color:#fce295;text-transform:uppercase;line-height:1;
     text-shadow:0 0 2px rgba(255,236,170,.8),0 0 7px {{ glow }},0 0 16px rgba(222,188,78,.45)}
-  .t9 .ttl .w1{text-align:left;font-size:41px;letter-spacing:.125em;padding-left:4px}
-  .t9 .ttl .w2{margin:-2px -.16em -6px 0;letter-spacing:.16em}
-  .t9 .ttl .w3{text-align:right;font-size:41px;letter-spacing:.125em;margin:-10px -.125em 0 0}
+  .t9 .ttl .w1{text-align:left;letter-spacing:.125em;padding-left:4px}
+  .t9 .ttl .w2{margin:-2px -.16em 0 0;letter-spacing:.16em}
+  .t9 .ttl .w3{text-align:right;letter-spacing:.125em;margin-right:-.125em}
   .t9 .top{top:368px;width:285px;height:354px;background-size:114% auto;background-position:50% 70%}
   .t9 .rband{left:100px;top:643px;width:855px;height:79px;background:rgba(255,255,255,.22)}
   .t9 .rank{width:285px;text-align:center;font-family:Arial,Arimo,sans-serif;font-weight:700;font-size:49px;line-height:1;letter-spacing:-3px;color:#fff;text-shadow:2px 3px 5px rgba(0,0,0,.55);white-space:nowrap}
@@ -68,22 +68,15 @@
 <div id="board"{% if category.startswith("top_cat") %} class="t9"{% endif %}>
 {% if category.startswith("top_cat") %}
   {% set t = ranking %}
-  {% set title = d.get("title") or p.name %}
   {% set cols = [(1, 100), (0, 385), (2, 670)] %}
   <img class="ab pvlogo" src="/static/img/infograph/pv-crown.png?v=2" alt="">
   {% set plogo = img(p.logo_image, 'original') if p.logo_image else (img(p.thumb_image, 'small') if p.thumb_image else None) %}
   {% if plogo %}<div class="ab plogo" style="background-image:url('{{ plogo }}')"></div>{% endif %}
-  {#- Title stacked like "MISS / GENERATION / 2026/2027": first word small and left, last word small and right,
-      the rest big in the middle. Two words: a year-like last word goes bottom right, otherwise the first goes top left. -#}
-  {% set w = title.split() %}
-  {% if w|length >= 3 %}{% set w1, w2, w3 = w[0], w[1:-1]|join(" "), w[-1] %}
-  {% elif w|length == 2 and w[1]|select("in", "0123456789")|list %}{% set w1, w2, w3 = "", w[0], w[1] %}
-  {% elif w|length == 2 %}{% set w1, w2, w3 = w[0], w[1], "" %}
-  {% else %}{% set w1, w2, w3 = "", title, "" %}{% endif %}
-  <div class="ab ttl"><div class="stack">
-    {% if w1 %}<div class="w1">{{ w1 }}</div>{% endif %}
-    <div class="w2" style="font-size:{{ 68 if w2|length <= 12 else (54 if w2|length <= 16 else (42 if w2|length <= 22 else 32)) }}px">{{ w2 }}</div>
-    {% if w3 %}<div class="w3">{{ w3 }}</div>{% endif %}
+  {#- Title stacked like "MISS / GENERATION / 2026/2027"; services/infograph_title.py picks the lines and sizes. -#}
+  <div class="ab ttl" style="top:{{ tl.top }}px"><div class="stack">
+    {% if tl.first %}<div class="w1" style="font-size:{{ tl.first_size }}px">{{ tl.first }}</div>{% endif %}
+    <div class="w2" style="font-size:{{ tl.big_size }}px;margin-bottom:{{ -tl.pull }}px">{% for line in tl.big %}<div>{{ line }}</div>{% endfor %}</div>
+    {% if tl.last %}<div class="w3" style="font-size:{{ tl.last_size }}px">{{ tl.last }}</div>{% endif %}
   </div></div>
   {% for i, left in cols %}{% if t|length > i %}
   <div class="ab ph top" style="left:{{ left }}px;background-image:url('{{ contestant_img(t[i], 'full') }}')"></div>

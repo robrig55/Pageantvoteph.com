@@ -18,6 +18,7 @@ from ..security import require_staff, require_user
 from ..services import images
 from ..services import pageants as pg
 from ..services import store, voting, wallet
+from ..services.infograph_title import title_lines
 from ..web import Page, back, redirect, render
 
 router = APIRouter()
@@ -523,6 +524,7 @@ def infograph_render(pageant_id: int, request: Request, category: str = "top_con
         ctx["ranking_m"], ctx["ranking_f"] = pg.top(p, 5, Gender.male), pg.top(p, 5, Gender.female)
     else:
         ctx["ranking"] = pg.top(p, 9 if category.startswith("top_cat") else 10, g)
+        ctx["tl"] = title_lines(d.get("title") or p.name)
     return render(request, "pageants/infograph_render.html", ctx)
 
 
