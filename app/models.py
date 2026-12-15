@@ -190,6 +190,8 @@ class Pageant(Timestamps, Base):
     header_image: Mapped[str | None] = mapped_column(String(200))
     banner_image: Mapped[str | None] = mapped_column(String(200))
     thumb_image: Mapped[str | None] = mapped_column(String(200))
+    # Optional transparent PNG logo (100x100) shown next to the PageantVote logo on the Top 9 infograph.
+    logo_image: Mapped[str | None] = mapped_column(String(200))
     votes_count: Mapped[int] = mapped_column(Integer, default=0)
 
     user: Mapped[User] = relationship(back_populates="pageants", foreign_keys=[user_id])

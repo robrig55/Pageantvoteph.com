@@ -85,16 +85,18 @@
 
     <section class="card card-pad">
       <h2 class="font-sans text-base font-semibold">Images</h2>
-      <div class="mt-4 grid max-w-xs gap-5">
-        {# One image: the thumbnail as header. It is the pageant's card in lists and the header on the pageant page. #}
-        {% for field, label, hint in [("thumb", "Thumbnail as header", "Square, 1000×1000. Shown on pageant lists and as the header of your pageant page.")] %}
+      <div class="mt-4 grid max-w-xl gap-5 sm:grid-cols-2">
+        {# The thumbnail as header is the pageant's card in lists and the header on the pageant page.
+           The optional logo goes next to the PageantVote logo at the top of the Top 9 infographic. #}
+        {% for field, label, hint, style, accept in [("thumb", "Thumbnail as header", "Square, 1000×1000. Shown on pageant lists and as the header of your pageant page.", "cropped", "image/*"),
+                                                     ("logo", "Infographic logo (optional)", "PNG with a transparent background, 100×100. Shown next to the PageantVote logo at the top of the Top 9 infographic.", "original", "image/png")] %}
         <div>
           <p class="label">{{ label }}</p>
           {% if p and p[field ~ "_image"] %}
-            <img src="{{ img(p[field ~ '_image'], 'cropped') }}" alt="" class="mb-2 aspect-square w-full rounded-xl object-cover ring-1 ring-line">
+            <img src="{{ img(p[field ~ '_image'], style) }}" alt="" class="mb-2 aspect-square w-full rounded-xl ring-1 ring-line {{ 'object-contain bg-ink p-6' if field == 'logo' else 'object-cover' }}">
             <label class="mb-2 flex items-center gap-2 text-xs text-muted"><input type="checkbox" class="check" name="remove_{{ field }}" value="1"> Remove</label>
           {% endif %}
-          <input class="block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" type="file" name="{{ field }}" accept="image/*">
+          <input class="block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" type="file" name="{{ field }}" accept="{{ accept }}">
           <p class="hint">{{ hint }}</p>
         </div>
         {% endfor %}

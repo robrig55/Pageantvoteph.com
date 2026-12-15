@@ -22,6 +22,7 @@ STYLES = {
     "pageant_thumb": {"original": (2000, 2000, "fit"), "cropped": (1000, 1000, "crop"), "small": (250, 250, "crop")},
     "photo": {"full": (1638, 2048, "crop"), "medium": (600, 600, "fit"), "regular": (290, 400, "crop"),
               "thumb": (250, 250, "fit"), "small": (145, 200, "crop")},
+    "pageant_logo": {"original": (400, 400, "fit")},
     "content": {"original": (1600, 1600, "fit"), "cropped": (470, 245, "crop")},
     "banner": {"original": (2400, 1400, "fit")},
     "card": {"original": (1200, 1200, "fit")},

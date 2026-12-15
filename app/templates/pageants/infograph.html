@@ -36,7 +36,7 @@
     </form>
     <div id="ig-preview">
       <div class="w-full max-w-[540px] overflow-hidden rounded-2xl ring-1 ring-line shadow-card" style="aspect-ratio:1080/1350">
-        <iframe id="ig-frame" title="Infograph preview" src="/pageants/{{ p.id }}/infograph/render?{{ request.url.query if request.url.query else 'category=' ~ category }}"
+        <iframe id="ig-frame" title="Infograph preview" src="/pageants/{{ p.id }}/infograph/render?{{ dict(d, category=category)|urlencode }}"
                 style="width:1080px;height:1350px;border:0;transform:scale(.5);transform-origin:0 0"></iframe>
       </div>
       <p class="hint">Preview at 50%. Changes apply automatically.</p>

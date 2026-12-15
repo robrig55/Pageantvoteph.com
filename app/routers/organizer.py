@@ -119,7 +119,7 @@ async def _apply_pageant_form(request: Request, db: Session, p: Pageant) -> tupl
     try:
         # Thumbnail as header: the square thumbnail is the only pageant image (lists + pageant page header).
         # The old header_image column is kept for existing data but no longer uploaded or shown.
-        for field, kind in (("thumb", "pageant_thumb"),):
+        for field, kind in (("thumb", "pageant_thumb"), ("logo", "pageant_logo")):
             key = await images.save(form.get(field), kind)
             if key:
                 images.delete(getattr(p, f"{field}_image"))
@@ -481,10 +481,20 @@ def infograph(pageant_id: int, request: Request, category: str = "top_contestant
         "name_color": "#ffffff", "desc_color": "#ffffff", "votes_color": "#ffffff", "label_color": "#ffffff",
         "timestamp_color": "#debc4e",
     }
+    if category.startswith("top_cat"):  # Top 9 follows the organizer's Canva design: white timestamp, end-date line
+        defaults["timestamp_color"] = "#ffffff"
+        if pg.phase(p) == "ongoing":
+            defaults["subtitle"] = _top9_subtitle(p)
     details = {k: request.query_params.get(k, v) for k, v in defaults.items()}
     return render(request, "pageants/infograph.html", {"p": p, "category": category, "d": details,
                                                        "categories": _available_infographs(p), "is_winner": is_winner,
                                                        "uses_bg": "_new" in category, "modern": category in INFOGRAPH_MODERN})
+
+
+def _top9_subtitle(p: Pageant) -> str:
+    end = pg.local(p.voting_end, p)
+    at = "12 noon" if (end.hour, end.minute) == (12, 0) else end.strftime("%-I%p" if end.minute == 0 else "%-I:%M%p").lower()
+    return f"Support your favourite candidate by voting daily. Voting ends on {end:%b %-d, %Y} | {at}"
 
 
 def _available_infographs(p: Pageant) -> dict[str, str]:
