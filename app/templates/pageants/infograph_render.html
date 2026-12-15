@@ -1,10 +1,14 @@
 {% from "_macros.html" import contestant_img %}
 {% set bgn = d.get("background", "1") if d.get("background", "1") in ["1","2","3","4","5","6","7","8","9","10"] else "1" %}
-{% set folder = "winner_new" if "winner_new" in category else ("top_cat_new" if category.startswith("top_cat") else ("top_all_new" if category == "top_all_new" else "blank")) %}
+{% set folder = "winner_new" if "winner_new" in category else ("blank" if category.startswith("top_cat") else ("top_all_new" if category == "top_all_new" else "blank")) %}
 <!doctype html>
 <html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inria+Serif:wght@700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+{% if category.startswith("top_cat") %}<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Audiowide&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">{% endif %}
 <style>
+  /* Licensed font files go in static/fonts/; until then the Google fallbacks after them are used. */
+  @font-face{font-family:'Mokoto';src:url('/static/fonts/mokoto.woff2') format('woff2'),url('/static/fonts/mokoto.ttf') format('truetype'),url('/static/fonts/mokoto.otf') format('opentype')}
+  @font-face{font-family:'Mont';font-weight:400;src:url('/static/fonts/mont-regular.woff2') format('woff2'),url('/static/fonts/mont-regular.otf') format('opentype')}
   html,body{margin:0;padding:0;width:1080px;height:1350px;overflow:hidden;background:#000}
   #board{position:relative;width:1080px;height:1350px;background:url('/static/img/infograph/{{ folder }}/{{ bgn }}.jpg') center/cover no-repeat;font-family:Inter,'Trebuchet MS',sans-serif;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.9)}
   .thumb{position:absolute;top:50px;left:50%;transform:translateX(-50%);height:110px;border-radius:10px}
@@ -27,10 +31,84 @@
   .cols h3{text-align:center;font-size:32px;margin:0 0 10px;color:#debc4e;font-family:'Inria Serif',serif}
   .line{display:flex;align-items:center;gap:12px;margin-bottom:12px}.line img{width:96px;height:130px;object-fit:cover;border-radius:8px;border:2px solid #debc4e}
   .line .nm{font-size:22px}.line .vt{font-size:18px}
+  /* Top 9 (top_cat_new*): built to match the organizer's Canva design ("Miss Generation 2027 Infographic").
+     Drawn on the plain blank/N.jpg texture; sizes are Canva pt x 4/3. */
+  {% set glow = d.get('title_color', '#debc4e') %}
+  .t9 .ab{position:absolute}
+  .t9 .ph{background-size:cover;background-position:50% 22%;background-repeat:no-repeat}
+  .t9 .ar{font-family:Arial,Arimo,sans-serif;font-weight:400;text-shadow:none;white-space:nowrap;line-height:1}
+  .t9 .pvlogo{left:391px;top:60px;width:122px;height:93px}
+  .t9 .plogo{left:545px;top:51px;width:130px;height:148px;background-size:contain;background-position:0 50%;background-repeat:no-repeat}
+  .t9 .ttl{left:8px;right:0;top:203px;text-align:center;white-space:nowrap}
+  .t9 .ttl .stack{display:inline-block;font-family:'Mokoto','Audiowide',sans-serif;color:#fce295;text-transform:uppercase;line-height:1;
+    text-shadow:0 0 2px rgba(255,236,170,.8),0 0 7px {{ glow }},0 0 16px rgba(222,188,78,.45)}
+  .t9 .ttl .w1{text-align:left;font-size:41px;letter-spacing:.125em;padding-left:4px}
+  .t9 .ttl .w2{margin:-2px -.16em -6px 0;letter-spacing:.16em}
+  .t9 .ttl .w3{text-align:right;font-size:41px;letter-spacing:.125em;margin:-10px -.125em 0 0}
+  .t9 .top{top:368px;width:285px;height:354px;background-size:114% auto;background-position:50% 70%}
+  .t9 .rband{left:100px;top:643px;width:855px;height:79px;background:rgba(255,255,255,.22)}
+  .t9 .rank{width:285px;text-align:center;font-family:Arial,Arimo,sans-serif;font-weight:700;font-size:49px;line-height:1;letter-spacing:-3px;color:#fff;text-shadow:2px 3px 5px rgba(0,0,0,.55);white-space:nowrap}
+  .t9 .nband{left:100px;top:722px;width:855px;height:108px;background:rgba(0,0,0,.72)}
+  .t9 .tc{width:285px;text-align:center;text-transform:uppercase;color:#fff;letter-spacing:0}
+  .t9 .bar{height:62px}
+  .t9 .bar.l{left:108px;width:394px;background:linear-gradient(90deg,#1c1c1c,#efefef)}
+  .t9 .bar.r{left:551px;width:395px;background:linear-gradient(90deg,#d4d4d4,#161616)}
+  .t9 .rp{width:48px;height:61px}
+  .t9 .num{font-family:'Mont','Montserrat',sans-serif;font-weight:400;font-size:53px;line-height:1;letter-spacing:-2px;color:#fff;text-shadow:none;white-space:nowrap}
+  .t9 .vw{position:absolute;top:43px;font-family:'Mont','Montserrat',sans-serif;font-weight:400;font-size:13.9px;line-height:1;letter-spacing:0;color:#fff}
+  .t9 .num.l .vw{left:18px} .t9 .num.r .vw{right:13px}
+  .t9 .bn{font-family:Arial,Arimo,sans-serif;font-weight:700;font-size:25px;line-height:1;color:#111;text-shadow:none;white-space:nowrap;text-transform:uppercase}
+  .t9 .vu{left:-26px;right:0;text-align:center;font-family:Arial,Arimo,sans-serif;font-weight:700;font-size:55px;line-height:1;letter-spacing:-2.4px;color:#fff;text-shadow:none}
+  .t9 .asof{left:-26px;right:0;text-align:center;font-size:39.5px;letter-spacing:-.05em;text-transform:uppercase;color:{{ d.get('timestamp_color', '#ffffff') }}}
+  .t9 .sub9{left:164px;right:186px;text-align:center;font-family:Arial,Arimo,sans-serif;font-size:17px;line-height:14px;letter-spacing:-.03em;text-transform:uppercase;white-space:pre-line;color:{{ d.get('subtitle_color', '#ffffff') }};text-shadow:none}
+  .t9 .soc{left:250px;top:1255px;width:550px;height:45px}
 </style>
 <script src="/static/js/vendor/html2canvas.min.js"></script>
 </head><body>
-<div id="board">
+<div id="board"{% if category.startswith("top_cat") %} class="t9"{% endif %}>
+{% if category.startswith("top_cat") %}
+  {% set t = ranking %}
+  {% set title = d.get("title") or p.name %}
+  {% set cols = [(1, 100), (0, 385), (2, 670)] %}
+  <img class="ab pvlogo" src="/static/img/infograph/pv-crown.png?v=2" alt="">
+  {% set plogo = img(p.logo_image, 'original') if p.logo_image else (img(p.thumb_image, 'small') if p.thumb_image else None) %}
+  {% if plogo %}<div class="ab plogo" style="background-image:url('{{ plogo }}')"></div>{% endif %}
+  {#- Title stacked like "MISS / GENERATION / 2026/2027": first word small and left, last word small and right,
+      the rest big in the middle. Two words: a year-like last word goes bottom right, otherwise the first goes top left. -#}
+  {% set w = title.split() %}
+  {% if w|length >= 3 %}{% set w1, w2, w3 = w[0], w[1:-1]|join(" "), w[-1] %}
+  {% elif w|length == 2 and w[1]|select("in", "0123456789")|list %}{% set w1, w2, w3 = "", w[0], w[1] %}
+  {% elif w|length == 2 %}{% set w1, w2, w3 = w[0], w[1], "" %}
+  {% else %}{% set w1, w2, w3 = "", title, "" %}{% endif %}
+  <div class="ab ttl"><div class="stack">
+    {% if w1 %}<div class="w1">{{ w1 }}</div>{% endif %}
+    <div class="w2" style="font-size:{{ 68 if w2|length <= 12 else (54 if w2|length <= 16 else (42 if w2|length <= 22 else 32)) }}px">{{ w2 }}</div>
+    {% if w3 %}<div class="w3">{{ w3 }}</div>{% endif %}
+  </div></div>
+  {% for i, left in cols %}{% if t|length > i %}
+  <div class="ab ph top" style="left:{{ left }}px;background-image:url('{{ contestant_img(t[i], 'full') }}')"></div>
+  {% endif %}{% endfor %}
+  <div class="ab rband"></div>
+  {% for i, left in cols %}<div class="ab rank" style="left:{{ left }}px;top:{{ 641 if i == 0 else 647 }}px">RANK {{ i + 1 }}</div>{% endfor %}
+  <div class="ab nband"></div>
+  {% for i, left in cols %}{% if t|length > i %}{% set c = t[i] %}{% set fn = (c.name.split() or [""])[0] %}
+  <div class="ab ar tc" style="left:{{ left }}px;top:734px;font-size:{{ 28.8 if fn|length <= 16 else 23 }}px">{{ fn }}</div>
+  <div class="ab ar tc" style="left:{{ left }}px;top:771px;font-size:25.2px;letter-spacing:-.07em">{{ "{:,}".format(c.votes_value|int) }}</div>
+  <div class="ab ar tc" style="left:{{ left }}px;top:805px;font-size:24px">votes</div>
+  {% endif %}{% endfor %}
+  {% for k in range(6) %}{% set y = [846, 915, 985][k // 2] %}{% set left_side = k % 2 == 0 %}
+  <div class="ab bar {{ 'l' if left_side else 'r' }}" style="top:{{ y }}px"></div>
+  {% if t|length > k + 3 %}{% set c = t[k + 3] %}{% set fn = (c.name.split() or [""])[0] %}
+  <div class="ab ph rp" style="left:{{ 50 if left_side else 958 }}px;top:{{ y + 1 }}px;background-image:url('{{ contestant_img(c) }}')"></div>
+  <div class="ab num {{ 'l' if left_side else 'r' }}" style="{{ 'left:122px' if left_side else 'right:149px' }};top:{{ y + 4 }}px">{{ "{:,}".format(c.votes_value|int) }}<div class="vw">VOTES</div></div>
+  <div class="ab bn" style="{{ 'right:591px' if left_side else 'left:565px' }};top:{{ y + 19 }}px;{{ 'font-size:20px' if fn|length > 13 }}">{{ fn }}</div>
+  {% endif %}{% endfor %}
+  <div class="ab vu" style="top:1065px">VOTING UPDATE</div>
+  {% set tzl = pg.tz_label(p) %}
+  <div class="ab ar asof" style="top:1124px">As of {{ now_local.strftime("%b %-d, %Y") }} {{ now_local.strftime("%-I%p" if now_local.minute == 0 else "%-I:%M%p") }} {{ tzl.split("(")[-1].rstrip(")") if "(" in tzl else tzl }}</div>
+  <div class="ab sub9" style="top:1187px">{{ d.get("subtitle", "") }}</div>
+  <img class="ab soc" src="/static/img/infograph/layover/top_cat_socials.png" alt="">
+{% else %}
   {% if p.thumb_image %}<img class="thumb" src="{{ img(p.thumb_image, 'small') }}" alt="">{% endif %}
   <div class="head">
     {% if "winner" in category and "_new" not in category %}<div class="h">{{ d.get("header", "Congratulations!") }}</div>{% endif %}
@@ -56,5 +134,6 @@
     </div>
   {% endif %}
   <div class="ts">{{ now_local.strftime("As of %B %d, %Y %I:%M %p") }} · {{ pg.tz_label(p) }} · {{ settings.base_url.split("//")[-1] }}</div>
+{% endif %}
 </div>
 </body></html>
