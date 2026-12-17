@@ -1154,3 +1154,23 @@ def test_tazapay_needs_name_and_email_when_logged_out(browser, db):
     _checkout(browser, p, ana, "PV-PHP-20", method="tazapay", payer_name="Juan Dela Cruz", email="juan@example.com")
     tx = db.scalar(select(Transaction).where(Transaction.payment_method == "tazapay"))
     assert tx.email == "juan@example.com" and tx.info["payer_name"] == "Juan Dela Cruz"
+
+
+def test_congratulations_winner_infograph(browser, db):
+    """winner_new follows the organizer's sample: stacked pageant name, winner photo in the frame, name and votes."""
+    from app.services.infograph_title import winner_title_lines
+    tl = winner_title_lines("Miss Glamour Queen SA 2026")
+    assert (tl["first"], tl["big"], tl["last"]) == ("Miss", ["Glamour Queen SA"], "2026")
+    assert len(winner_title_lines("Mr and Miss Supreme International Ambassador of Culture and Tourism 2026")["big"]) == 2
+    org = make_user(db, "org@example.com")
+    p, (ana, *_rest) = make_pageant(db, org, category=Category.female_only)
+    ana.votes_count = 1868
+    db.commit()
+    browser.login("org@example.com", "password123")
+    r = browser.get(f"/pageants/{p.id}/infograph/render?category=winner_new")
+    assert r.status_code == 200 and 'class="wn"' in r.text and "1,868 votes" in r.text and ana.name in r.text
+    page = browser.get(f"/pageants/{p.id}/infograph?category=winner_new").text
+    assert "WINNER OF ONLINE VOTING" not in page and 'name="timestamp_color"' not in page
+    page = browser.get(f"/pageants/{p.id}/infograph?category=winner_new&background=9").text
+    assert "title_color=%231f1a12" in page       # light background: dark text
+    assert page.count('type="radio" name="background"') == 10 and 'value="9" aria-label="Background 9" checked' in page

@@ -8,10 +8,26 @@
   <nav class="tabs mt-6">{% for k, label in categories.items() %}<a href="?category={{ k }}" class="tab {{ 'tab-active' if k == category }}">{{ label }}</a>{% endfor %}</nav>
 
   <div class="mt-6 grid gap-8 lg:grid-cols-[22rem_1fr]">
-    <form method="get" class="card card-pad grid content-start gap-4" hx-get="/pageants/{{ p.id }}/infograph" hx-trigger="change delay:400ms, submit"
+    <form method="get" style="min-width:0" class="card card-pad grid content-start gap-4" hx-get="/pageants/{{ p.id }}/infograph" hx-trigger="change delay:400ms, submit"
           hx-target="#ig-preview" hx-select="#ig-preview" hx-swap="outerHTML" hx-push-url="true">
       <input type="hidden" name="category" value="{{ category }}">
-      {% if uses_bg %}<div><label class="label">Background</label><select class="input" name="background">{% for n in range(1, 11) %}<option {% if d.background == n|string %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>{% endif %}
+      {% if uses_bg %}
+      {% set bg_folder = "winner_new" if category.startswith("winner_new") else ("top_all_new" if category == "top_all_new" else "blank") %}
+      <fieldset><legend class="label">Background</legend>
+        <div class="bg-grid">{% for n in range(1, 11) %}
+          <label class="bg-opt" title="Background {{ n }}"><input type="radio" name="background" value="{{ n }}" aria-label="Background {{ n }}" {% if d.background == n|string or (n == 1 and d.background not in "1 2 3 4 5 6 7 8 9 10".split()) %}checked{% endif %}>
+            <img src="/static/img/infograph/thumbs/{{ bg_folder }}/{{ n }}.jpg" alt="" width="160" height="200"></label>{% endfor %}
+        </div></fieldset>
+      <style>
+        .bg-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+        .bg-opt{position:relative;display:block;cursor:pointer}
+        .bg-opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+        .bg-opt img{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.14);transition:box-shadow .15s,transform .15s}
+        .bg-opt:hover img{transform:translateY(-1px);box-shadow:0 0 0 2px #debc4e}
+        .bg-opt input:checked + img{box-shadow:0 0 0 2px #fff,0 0 0 4px #b88d34}
+        .bg-opt input:focus-visible + img{box-shadow:0 0 0 2px #fff,0 0 0 5px #0c0b0a}
+      </style>
+      {% endif %}
       {% macro colored(label, name, color_name, textarea=False) %}
       <div><label class="label">{{ label }}</label>
         <div class="flex items-start gap-2">
@@ -25,21 +41,26 @@
       <div><label class="label">Footer text</label><textarea class="input min-h-20" name="subtitle">{{ d.subtitle }}</textarea></div>
       {% else %}
       {{ colored("Title", "title", "title_color") }}
-      {{ colored("Subtitle" if is_winner else "Description", "subtitle", "subtitle_color", True) }}
+      {% set congrats = category.startswith("winner_new") %}
+      {% if congrats %}<p class="hint -mt-2">Type | to choose the lines yourself: Miss | Glamour Queen | 2026</p>
+      {% else %}{{ colored("Subtitle" if is_winner else "Description", "subtitle", "subtitle_color", True) }}{% endif %}
       <div class="grid grid-cols-2 gap-3">
-        {% for name, label in [("name_color", "Names"), ("votes_color", "Votes"), ("desc_color", "Descriptions"), ("timestamp_color", "Timestamp")] %}
+        {% for name, label in [("name_color", "Names"), ("votes_color", "Votes"), ("desc_color", "Descriptions"), ("timestamp_color", "Timestamp")] if not (congrats and name == "timestamp_color") %}
         <label class="flex items-center justify-between gap-2 rounded-xl bg-paper px-3 py-2 text-xs font-medium ring-1 ring-line">{{ label }}<input type="color" name="{{ name }}" value="{{ d[name] }}" class="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0"></label>
         {% endfor %}
       </div>
       {% endif %}
       <button type="button" class="btn btn-primary w-full" id="ig-download">Download JPG</button>
     </form>
-    <div id="ig-preview">
-      <div class="w-full max-w-[540px] overflow-hidden rounded-2xl ring-1 ring-line shadow-card" style="aspect-ratio:1080/1350">
-        <iframe id="ig-frame" title="Infograph preview" src="/pageants/{{ p.id }}/infograph/render?{{ request.url.query if request.url.query else 'category=' ~ category }}"
-                style="width:1080px;height:1350px;border:0;transform:scale(.5);transform-origin:0 0"></iframe>
+    <style>/* the 1080px board shrinks to fit the preview box, also on phones */
+      #ig-box{container-type:inline-size;aspect-ratio:1080/1350}
+      #ig-frame{width:1080px;height:1350px;border:0;transform-origin:0 0;transform:scale(.5);transform:scale(tan(atan2(100cqw,1080px)))}
+    </style>
+    <div id="ig-preview" style="min-width:0">
+      <div id="ig-box" class="w-full max-w-[540px] overflow-hidden rounded-2xl ring-1 ring-line shadow-card">
+        <iframe id="ig-frame" title="Infograph preview" src="/pageants/{{ p.id }}/infograph/render?{{ dict(d, category=category)|urlencode }}"></iframe>
       </div>
-      <p class="hint">Preview at 50%. Changes apply automatically.</p>
+      <p class="hint">The download is full size (1080×1350). Changes apply automatically.</p>
     </div>
   </div>
 </div>

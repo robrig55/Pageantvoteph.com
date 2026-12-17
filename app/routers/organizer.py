@@ -18,6 +18,7 @@ from ..security import require_staff, require_user
 from ..services import images
 from ..services import pageants as pg
 from ..services import store, voting, wallet
+from ..services.infograph_title import fit_arial, title_lines, winner_title_lines
 from ..web import Page, back, redirect, render
 
 router = APIRouter()
@@ -119,7 +120,7 @@ async def _apply_pageant_form(request: Request, db: Session, p: Pageant) -> tupl
     try:
         # Thumbnail as header: the square thumbnail is the only pageant image (lists + pageant page header).
         # The old header_image column is kept for existing data but no longer uploaded or shown.
-        for field, kind in (("thumb", "pageant_thumb"),):
+        for field, kind in (("thumb", "pageant_thumb"), ("logo", "pageant_logo")):
             key = await images.save(form.get(field), kind)
             if key:
                 images.delete(getattr(p, f"{field}_image"))
@@ -481,10 +482,28 @@ def infograph(pageant_id: int, request: Request, category: str = "top_contestant
         "name_color": "#ffffff", "desc_color": "#ffffff", "votes_color": "#ffffff", "label_color": "#ffffff",
         "timestamp_color": "#debc4e",
     }
+    if category.startswith("top_cat"):  # Top 9 follows the organizer's Canva design: white timestamp, end-date line
+        defaults["timestamp_color"] = "#ffffff"
+        if pg.phase(p) == "ongoing":
+            defaults["subtitle"] = _top9_subtitle(p)
+    if category.startswith("winner_new"):  # Congratulations follows the organizer's sample: pageant name in white
+        defaults["title"], defaults["title_color"] = p.name, "#ffffff"
     details = {k: request.query_params.get(k, v) for k, v in defaults.items()}
+    if category.startswith("winner_new") and details["background"] in WINNER_NEW_LIGHT_BGS:
+        details.update({k: "#1f1a12" for k, v in details.items() if k.endswith("_color") and v == "#ffffff"})
     return render(request, "pageants/infograph.html", {"p": p, "category": category, "d": details,
                                                        "categories": _available_infographs(p), "is_winner": is_winner,
                                                        "uses_bg": "_new" in category, "modern": category in INFOGRAPH_MODERN})
+
+
+# Congratulations backgrounds that are too light for the default white text.
+WINNER_NEW_LIGHT_BGS = {"5", "6", "7", "9", "10"}
+
+
+def _top9_subtitle(p: Pageant) -> str:
+    end = pg.local(p.voting_end, p)
+    at = "12 noon" if (end.hour, end.minute) == (12, 0) else end.strftime("%-I%p" if end.minute == 0 else "%-I:%M%p").lower()
+    return f"Support your favourite candidate by voting daily. Voting ends on {end:%b %-d, %Y} | {at}"
 
 
 def _available_infographs(p: Pageant) -> dict[str, str]:
@@ -508,11 +527,15 @@ def infograph_render(pageant_id: int, request: Request, category: str = "top_con
         return render(request, "pageants/infograph_modern.html", _modern_context(p, category, d))
     ctx = {"p": p, "category": category, "d": d, "now_local": pg.local(pg.now_utc(), p)}
     if "winner" in category:
-        ctx["winner"] = (pg.top(p, 1, g) or [None])[0]
+        ctx["winner"] = w = (pg.top(p, 1, g) or [None])[0]
+        if category.startswith("winner_new"):
+            ctx["tl"] = winner_title_lines(d.get("title") or p.name)
+            ctx["name_size"] = fit_arial(w.name, 45, 940) if w else 45
     elif category == "top_all_new":
         ctx["ranking_m"], ctx["ranking_f"] = pg.top(p, 5, Gender.male), pg.top(p, 5, Gender.female)
     else:
         ctx["ranking"] = pg.top(p, 9 if category.startswith("top_cat") else 10, g)
+        ctx["tl"] = title_lines(d.get("title") or p.name)
     return render(request, "pageants/infograph_render.html", ctx)
 
 
