@@ -12,7 +12,7 @@
   @font-face{font-family:'Mokoto';src:url('/static/fonts/mokoto.woff2') format('woff2'),url('/static/fonts/mokoto.ttf') format('truetype'),url('/static/fonts/mokoto.otf') format('opentype')}
   @font-face{font-family:'Mont';font-weight:400;src:url('/static/fonts/mont-regular.woff2') format('woff2'),url('/static/fonts/mont-regular.otf') format('opentype')}
   html,body{margin:0;padding:0;width:1080px;height:1350px;overflow:hidden;background:#000}
-  #board{position:relative;width:1080px;height:1350px;background:url('/static/img/infograph/{{ folder }}/{{ bgn }}.jpg{{ '?v=2' if folder == 'winner_new' }}') center/cover no-repeat;font-family:Inter,'Trebuchet MS',sans-serif;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.9)}
+  #board{position:relative;width:1080px;height:1350px;background:url('/static/img/infograph/{{ folder }}/{{ bgn }}.jpg{{ '?v=3' if folder == 'winner_new' }}') center/cover no-repeat;font-family:Inter,'Trebuchet MS',sans-serif;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.9)}
   .thumb{position:absolute;top:50px;left:50%;transform:translateX(-50%);height:110px;border-radius:10px}
   .head{position:absolute;top:{{ 180 if p.thumb_image else 70 }}px;left:40px;right:40px;text-align:center}
   .head .h{font-size:44px;font-family:'Inria Serif',serif;color:{{ d.get('header_color', '#debc4e') }}}

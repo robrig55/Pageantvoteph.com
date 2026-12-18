@@ -16,7 +16,7 @@
       <fieldset><legend class="label">Background</legend>
         <div class="bg-grid">{% for n in range(1, 11) %}
           <label class="bg-opt" title="Background {{ n }}"><input type="radio" name="background" value="{{ n }}" aria-label="Background {{ n }}" {% if d.background == n|string or (n == 1 and d.background not in "1 2 3 4 5 6 7 8 9 10".split()) %}checked{% endif %}>
-            <img src="/static/img/infograph/thumbs/{{ bg_folder }}/{{ n }}.jpg" alt="" width="160" height="200"></label>{% endfor %}
+            <img src="/static/img/infograph/thumbs/{{ bg_folder }}/{{ n }}.jpg?v=2" alt="" width="160" height="200"></label>{% endfor %}
         </div></fieldset>
       <style>
         .bg-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
