@@ -1,5 +1,5 @@
 """Public organizer commission rates. Served at /commissions, and at the root of
-settings.commissions_host (commissions.pageantvote.com) via CommissionsHostRouter in main.py."""
+settings.commissions_host (commissions.pageantvote.com) via SubdomainRouter in main.py."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request

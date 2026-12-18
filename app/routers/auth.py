@@ -12,7 +12,7 @@ from ..config import settings
 from ..db import get_db
 from ..models import BlockedEntry, OAuthAccount, User
 from ..security import check_code, check_password, current_user, hash_password, issue_code, login, logout, require_user
-from ..services import captcha, mail, store
+from ..services import captcha, errorlog, mail, store
 from ..web import login_providers, redirect, render, safe_next
 
 router = APIRouter()
@@ -103,6 +103,7 @@ async def email_continue(request: Request, db: Session = Depends(get_db)):
 
     def fail(msg: str):
         if wants_json:
+            errorlog.note(msg, email=raw_email)
             return JSONResponse({"error": msg}, 400)
         return render(request, "auth/login.html", {"next": nxt, "email": raw_email, "error": msg}, 400)
 
@@ -215,7 +216,8 @@ async def oauth_callback(provider: str, request: Request, db: Session = Depends(
             first, last = info.get("first_name", ""), info.get("last_name", "")
             avatar = (info.get("picture") or {}).get("data", {}).get("url")
             verified, link = bool(email), info.get("link")
-    except (OAuthError, KeyError, ValueError):
+    except (OAuthError, KeyError, ValueError) as e:
+        errorlog.note(f"{provider.capitalize()} login failed: {type(e).__name__}: {e}", "system")
         return redirect("/login", request, "Login failed! Please try again.", "alert")
 
     acct = db.scalar(select(OAuthAccount).where(OAuthAccount.provider == provider, OAuthAccount.uid == str(uid)))

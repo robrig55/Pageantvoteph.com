@@ -31,6 +31,14 @@ class Settings(BaseSettings):
     # Public organizer commission rates are served at the root of this host (and at /commissions on the main site).
     commissions_host: str = ""  # PH has no public commissions host
 
+    # Error log for staff (services/errorlog.py), at the root of this host. Kept in its own file so errors are still
+    # written down when Postgres is the thing that's failing.
+    errors_host: str = "errors.pageantvoteph.com"
+    error_db: Path = ROOT / "data" / "errors.db"
+    errors_timezone: str = "Asia/Manila"
+    error_email: str = ""  # new errors are emailed here (comma-separated for several people). Blank = no emails.
+    session_cookie: str = "pvph_session"
+
     # Sign-in options. PH launches with Facebook only: Gmail and email show greyed out ("Coming soon") until switched on.
     # With EMAIL_LOGIN off the server also refuses email sign-in, sign-up and password resets, except staff signing in
     # at /login?staff=1 (a fallback for admins if Facebook has trouble).

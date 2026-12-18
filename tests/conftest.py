@@ -16,6 +16,8 @@ os.environ["GATEWAY_URL"] = ""
 os.environ["GATEWAY_SECRET"] = "test-gateway-secret"
 os.environ["RECAPTCHA_SITE_KEY"] = ""
 os.environ["SMTP_HOST"] = ""
+os.environ["ERROR_EMAIL"] = ""
+os.environ["ERROR_DB"] = str(ROOT / "data" / "test_errors.db")
 os.environ["EMAIL_LOGIN"] = "true"   # most tests sign in by email; test_ph_login_options covers the launch setting (off)
 os.environ["FACEBOOK_CLIENT_ID"] = "fb-test-id"
 os.environ["FACEBOOK_CLIENT_SECRET"] = "fb-test-secret"
@@ -42,6 +44,8 @@ def fresh_db(monkeypatch):
     with SessionLocal() as db:
         seed.seed_reference(db)
     SENT.clear()
+    for suffix in ("", "-wal", "-shm"):
+        Path(os.environ["ERROR_DB"] + suffix).unlink(missing_ok=True)
     monkeypatch.setattr(mail, "send", lambda to, subject, body, **kw: SENT.append((to, subject, body)) or True)
     monkeypatch.setattr(pv1, "_fetch", lambda: {})  # never call pv1.live
     monkeypatch.setattr(pv1, "_links", None)

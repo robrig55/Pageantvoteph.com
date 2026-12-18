@@ -25,7 +25,7 @@ from ..constants import (GROSS_UP_FEES, PAYMONGO_CONVERSION, PAYMENT_METHODS, PA
                          PROCESSING_FEE)
 from ..models import (Contestant, Package, Pageant, Transaction, TxKind, TxStatus, User, UserPremium)
 from . import pageants as pg
-from . import fx, store, voting, wallet
+from . import errorlog, fx, store, voting, wallet
 
 ZERO_DECIMAL = {"UGX", "VND", "KRW", "JPY", "CLP", "XAF", "XOF", "RWF", "PYG"}
 
@@ -251,7 +251,13 @@ def _gateway_body(tx: Transaction) -> dict:
     }
 
 
+def _label(tx: Transaction) -> str:
+    return f"{tx.reference} ({tx.payment_method}, {tx.charge_currency} {tx.charge_amount}, pageant #{tx.pageant_id})"
+
+
 def _gateway_failed(db: Session, tx: Transaction, e: Exception) -> CheckoutError:
+    answer = getattr(getattr(e, "response", None), "text", "")[:500]
+    errorlog.note(f"{_label(tx)}: couldn't start the payment. {type(e).__name__}: {e} {answer}", "payment", email=tx.email)
     tx.status = TxStatus.failed
     tx.info = {**(tx.info or {}), "error": str(e)[:500]}
     db.commit()
@@ -388,9 +394,13 @@ def apply_gateway_status(db: Session, tx: Transaction, status: str, data: dict) 
         if _matches(tx, data):
             fulfil(db, tx, data.get("provider_payment_id") or data.get("provider_reference") or data.get("id"), {"gateway": _trim(data)})
         else:
+            errorlog.note(f"{_label(tx)}: paid, but the amount doesn't match the order, so nothing was delivered. "
+                          f"Received {data.get('currency')} {data.get('amount')}.", "payment", email=tx.email)
             tx.info = {"amount_mismatch": _trim(data)}
             db.commit()
     elif status in ("failed", "expired", "canceled"):
+        if status == "failed" and tx.status in (TxStatus.pending, TxStatus.processing):
+            errorlog.note(f"{_label(tx)}: the payment failed at the provider.", "payment", email=tx.email)
         mark_failed(db, tx, canceled=status == "canceled")
     elif tx.status == TxStatus.pending:
         tx.status = TxStatus.processing
@@ -417,7 +427,8 @@ def sync(db: Session, tx: Transaction) -> None:
         r = _client().get(f"/v1/payments/{tx.gateway_payment_id}", params={"refresh": "true"})
         r.raise_for_status()
         data = r.json()
-    except (httpx.HTTPError, ValueError):
+    except (httpx.HTTPError, ValueError) as e:
+        errorlog.note(f"{_label(tx)}: couldn't check the payment. {type(e).__name__}: {e}", "payment", email=tx.email)
         return
     apply_gateway_status(db, tx, data.get("status", ""), data)
 

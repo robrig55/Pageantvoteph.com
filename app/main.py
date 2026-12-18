@@ -12,15 +12,16 @@ from starlette.middleware.sessions import SessionMiddleware
 from .config import ROOT, settings
 from .db import SessionLocal
 from .models import Content
-from .routers import account, admin, auth, commissions, organizer, public, voting
+from .routers import account, admin, auth, commissions, errors, organizer, public, voting
 from .security import LoginRequired, current_user, verify_csrf
+from .services import errorlog
 from .web import redirect, render, templates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 app = FastAPI(title=settings.app_name, docs_url=None, redoc_url=None,
               dependencies=[Depends(verify_csrf), Depends(current_user)])
-app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, session_cookie="pvph_session",
+app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, session_cookie=settings.session_cookie,
                    max_age=60 * 60 * 24 * 30, same_site="lax", https_only=settings.is_production)
 
 settings.media_dir.mkdir(parents=True, exist_ok=True)
@@ -39,38 +40,38 @@ elif settings.legacy_media_url:
         return RedirectResponse(f"{settings.legacy_media_url.rstrip('/')}/system/{path}", status_code=302)
 
 # order matters where paths overlap: specific routes before catch-alls
-for r in (auth.router, voting.router, commissions.router, public.router, account.router, organizer.router, admin.router):
+for r in (auth.router, voting.router, commissions.router, errors.router, public.router, account.router, organizer.router, admin.router):
     app.include_router(r)
 
 
-class CommissionsHostRouter:
-    """ASGI: on settings.commissions_host, "/" is the commission rate page; /static and /health are served as
+class SubdomainRouter:
+    """ASGI: on `host` (commissions_host, errors_host), "/" is the page at `page`; /static and /health are served as
     usual; every other path redirects to the same path on the main site (base_url), so nothing else of the site
-    (logins, forms, sessions) runs on the subdomain."""
+    (logins, forms) runs on the subdomain. Sets scope[flag] for the page."""
 
-    PASS = ("/commissions", "/static/", "/health")
-
-    def __init__(self, app):
-        self.app = app
+    def __init__(self, app, host: str, page: str, flag: str):
+        self.app, self.host, self.page, self.flag = app, host.lower(), page, flag
+        self.PASS = (page, "/static/", "/health")
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
             host = dict(scope.get("headers") or []).get(b"host", b"").decode("latin-1").split(":")[0].lower()
-            if host and host == settings.commissions_host.lower():
+            if host and host == self.host:
                 path = scope["path"]
                 if path == "/":
-                    scope = dict(scope, path="/commissions", raw_path=b"/commissions")
+                    scope = dict(scope, path=self.page, raw_path=self.page.encode())
                 elif not path.startswith(self.PASS):
                     from starlette.responses import RedirectResponse
                     qs = scope.get("query_string", b"").decode("latin-1")
                     url = settings.base_url.rstrip("/") + path + (f"?{qs}" if qs else "")
                     await RedirectResponse(url, 302)(scope, receive, send)
                     return
-                scope = dict(scope, commissions_host=True)
+                scope = dict(scope, **{self.flag: True})
         await self.app(scope, receive, send)
 
 
-app.add_middleware(CommissionsHostRouter)
+app.add_middleware(SubdomainRouter, host=settings.commissions_host, page="/commissions", flag="commissions_host")
+app.add_middleware(SubdomainRouter, host=settings.errors_host, page="/errors", flag="errors_host")
 
 
 @app.middleware("http")
@@ -81,6 +82,10 @@ async def security_headers(request: Request, call_next):
     if not request.url.path.endswith("/infograph/render"):
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     return resp
+
+
+errorlog.install_log_handler()
+app.add_middleware(errorlog.ErrorLogMiddleware)  # added last = outermost: sees crashes anywhere below it
 
 
 @app.exception_handler(LoginRequired)

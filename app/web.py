@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from .config import ROOT, settings
 from .constants import CURRENCY_SYMBOL, TIMEZONES
 from .security import csrf_token
-from .services import fx, images, pv1
+from .services import errorlog, fx, images, pv1
 from .services import pageants as pg
 
 templates = Jinja2Templates(directory=str(ROOT / "app" / "templates"))
@@ -26,6 +26,8 @@ templates = Jinja2Templates(directory=str(ROOT / "app" / "templates"))
 
 def flash(request: Request, message: str, level: str = "notice") -> None:
     request.session.setdefault("_flash", []).append([level, message])
+    if level == "alert":
+        errorlog.note(message)
 
 
 def pop_flashes(request: Request) -> list[list[str]]:
@@ -36,6 +38,8 @@ def render(request: Request, name: str, ctx: dict[str, Any] | None = None, statu
     from .security import current_user  # noqa: F401  (current user is cached on request.state)
     base = {"request": request, "user": getattr(request.state, "user", None), "settings": settings,
             "simulating": bool(request.session.get("simulate"))}
+    if status >= 400 and ctx:
+        errorlog.note(ctx.get("error") or ctx.get("message"), email=ctx.get("email"))
     return templates.TemplateResponse(request, name, {**base, **(ctx or {})}, status_code=status)
 
 

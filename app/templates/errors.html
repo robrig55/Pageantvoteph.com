@@ -1,0 +1,93 @@
+<!doctype html>
+{# Error log: errors.pageantvote.com (and /errors on the main site), staff only. Standalone page with its own CSS. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Error log · {{ settings.app_name }}</title>
+  <link rel="icon" href="/static/img/favicon.ico">
+  <style>
+    :root { --ink:#1d1a16; --muted:#6f685c; --line:#e6dfd1; --gold:#957028; --bg:#faf8f3 }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif }
+    a { color:var(--gold) }
+    header { background:#fff; border-bottom:1px solid var(--line) }
+    header div, main { max-width:1320px; margin:0 auto; padding:14px 20px }
+    header div { display:flex; align-items:center; gap:14px }
+    header img { height:24px; display:block }
+    header span { color:var(--muted); font-size:14px }
+    h1 { font-size:24px; margin:14px 0 2px }
+    .sub { color:var(--muted); margin:0 0 18px }
+    .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px }
+    .tab { padding:7px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); text-decoration:none; font-size:14px }
+    .tab b { font-weight:600; color:var(--muted); margin-left:4px }
+    .tab.on { background:var(--ink); border-color:var(--ink); color:#fff } .tab.on b { color:#ddbd6e }
+    form { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px }
+    input, select, button { font:inherit; padding:8px 11px; border:1px solid #cfc6b3; border-radius:8px; background:#fff; color:var(--ink) }
+    input { width:320px; max-width:100% } button { background:var(--ink); border-color:var(--ink); color:#fff; cursor:pointer }
+    :focus-visible { outline:2px solid var(--gold); outline-offset:2px }
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line) }
+    th { text-align:left; font-size:13px; font-weight:600; color:var(--muted); background:#f4efe4 }
+    th, td { padding:11px 14px; border-bottom:1px solid var(--line); vertical-align:top }
+    td { overflow-wrap:anywhere } td small { display:block; color:var(--muted); font-size:13px; margin-top:2px }
+    .when { white-space:nowrap; font-variant-numeric:tabular-nums }
+    .kind { display:inline-block; font-size:12.5px; font-weight:600; padding:1px 8px; border-radius:6px; background:#eee9de; color:#544d41; margin-bottom:3px }
+    .crash { background:#fbe1dd; color:#8f1f12 } .payment { background:#fcecc8; color:#774f00 } .system { background:#e0e9f6; color:#244a7c }
+    details summary { cursor:pointer; color:var(--gold); font-size:13px; margin-top:4px }
+    pre { white-space:pre-wrap; font-size:12px; line-height:1.4; background:#f7f4ec; padding:10px; border-radius:6px; max-height:360px; overflow:auto }
+    .empty { background:#fff; border:1px solid var(--line); padding:36px 20px; text-align:center; color:var(--muted) }
+    .pager { display:flex; gap:14px; align-items:center; margin:16px 0 }
+    @media (max-width:760px) {
+      thead { display:none } table, tbody, tr, td { display:block } tr { border-bottom:1px solid var(--line); padding:10px 0 }
+      td { border:0; padding:4px 14px } td::before { content:attr(data-l); display:block; font-size:12px; color:var(--muted) }
+    }
+  </style>
+</head>
+<body>
+<header><div><a href="{{ site }}/"><img src="/static/img/pvlogo-optim.png" alt="{{ settings.app_name }}"></a><span>Staff only</span></div></header>
+<main>
+  <h1>Error log</h1>
+  <p class="sub">Newest first, in {{ zone }} time. Kept for {{ keep_days }} days.</p>
+
+  <nav class="bar" aria-label="Type of error">
+    <a class="tab {{ 'on' if not kind }}" href="{{ link(kind='') }}">All<b>{{ counts.values()|sum }}</b></a>
+    {% for k, label in kinds.items() %}<a class="tab {{ 'on' if kind == k }}" href="{{ link(kind=k) }}">{{ label }}<b>{{ counts.get(k, 0) }}</b></a>{% endfor %}
+  </nav>
+  <form method="get" action="{{ base }}">
+    {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+    <input type="search" name="q" value="{{ q }}" placeholder="Name, email, process or message" aria-label="Search errors">
+    <select name="days" aria-label="Period">{% for d, label in ranges.items() %}<option value="{{ d }}" {{ 'selected' if d == days }}>Last {{ label }}</option>{% endfor %}</select>
+    <button>Search</button>
+  </form>
+
+  {% if rows %}
+  <table>
+    <thead><tr><th>Date and time</th><th>User</th><th>What they were doing</th><th>What went wrong</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    {% set u = users.get(r.user_id) %}
+    <tr>
+      <td class="when" data-l="Date and time">{{ when(r.last_at).strftime('%b %d, %Y') }}<br>{{ when(r.last_at).strftime('%I:%M:%S %p') }}
+        {% if r.count > 1 %}<small>{{ r.count }} times since {{ when(r.first_at).strftime('%I:%M %p') }}</small>{% endif %}</td>
+      <td data-l="User">
+        {% if r.user_id %}<a href="{{ site }}/users/{{ r.user_id }}">{{ u.name if u else 'User #%d' % r.user_id }}</a>{% if u and u.email %}<small>{{ u.email }}</small>{% endif %}
+        {% elif r.email %}{{ r.email }}<small>Not signed in</small>
+        {% elif r.ip %}Guest{% else %}System{% endif %}
+        {% if r.acting_admin_id %}<small>Simulated by {{ users[r.acting_admin_id].name if r.acting_admin_id in users else 'user #%d' % r.acting_admin_id }}</small>{% endif %}
+        {% if r.ip %}<small>{{ r.ip }}{% if r.device %} · {{ r.device }}{% endif %}</small>{% endif %}
+      </td>
+      <td data-l="What they were doing">{{ r.process }}{% if r.path %}<small>{{ r.method }} {{ r.path }}</small>{% endif %}</td>
+      <td data-l="What went wrong"><span class="kind {{ r.kind }}">{{ kinds.get(r.kind, r.kind) }}{% if r.status and r.status >= 400 %} {{ r.status }}{% endif %}</span><br>{{ r.message }}
+        {% if r.detail %}<details><summary>Technical details</summary><pre>{{ r.detail }}</pre></details>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if pages > 1 %}<div class="pager">{% if page > 1 %}<a href="{{ link(page=page-1) }}">Newer</a>{% endif %}<span>Page {{ page }} of {{ pages }}</span>{% if page < pages %}<a href="{{ link(page=page+1) }}">Older</a>{% endif %}</div>{% endif %}
+  {% else %}
+  <div class="empty">{% if q or kind %}No errors match this search.{% else %}No errors in the last {{ ranges[days] }}.{% endif %}</div>
+  {% endif %}
+</main>
+</body>
+</html>
