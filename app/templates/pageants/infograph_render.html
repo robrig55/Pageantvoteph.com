@@ -1,5 +1,8 @@
 {% from "_macros.html" import contestant_img %}
 {% set bgn = d.get("background", "1") if d.get("background", "1") in ["1","2","3","4","5","6","7","8","9","10"] else "1" %}
+{% macro face(c, scale=1, y=50, size='regular') -%}
+data-face="{{ scale }} 50 {{ y }} c" style="background-image:url('{{ contestant_img(c, size) }}')
+{%- endmacro %}
 {% set folder = "winner_new" if "winner_new" in category else ("blank" if category.startswith("top_cat") else ("top_all_new" if category == "top_all_new" else "blank")) %}
 <!doctype html>
 <html><head><meta charset="utf-8">
@@ -23,15 +26,16 @@
   .vt{color:{{ d.get('votes_color', '#ffffff') }}}
   .ts{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:20px;color:{{ d.get('timestamp_color', '#debc4e') }}}
   .winner{position:absolute;top:520px;left:0;right:0;text-align:center}
-  .winner img{width:430px;height:560px;object-fit:cover;border-radius:16px;border:6px solid #debc4e;margin:0 auto;display:block}
+  .pic{background-size:cover;background-position:50% 50%;background-repeat:no-repeat}
+  .winner .pic{width:430px;height:560px;border-radius:16px;border:6px solid #debc4e;margin:0 auto;display:block}
   .winner .nm{font-size:48px;margin-top:20px}.winner .vt{font-size:28px}
   .grid{position:absolute;top:470px;left:50px;right:50px;display:grid;gap:18px}
-  .cell{text-align:center}.cell img{width:100%;aspect-ratio:29/40;object-fit:cover;border-radius:10px;border:3px solid #debc4e}
+  .cell{text-align:center}.cell .pic{box-sizing:border-box;width:100%;aspect-ratio:29/40;margin-bottom:5px;border-radius:10px;border:3px solid #debc4e}
   .cell .nm{font-size:22px;margin-top:6px}.cell .vt{font-size:18px}
   .rk{display:inline-block;background:#debc4e;color:#1a1407;text-shadow:none;border-radius:999px;padding:0 12px;font-weight:800;font-size:18px}
   .cols{position:absolute;top:440px;left:40px;right:40px;display:grid;grid-template-columns:1fr 1fr;gap:30px}
   .cols h3{text-align:center;font-size:32px;margin:0 0 10px;color:#debc4e;font-family:'Inria Serif',serif}
-  .line{display:flex;align-items:center;gap:12px;margin-bottom:12px}.line img{width:96px;height:130px;object-fit:cover;border-radius:8px;border:2px solid #debc4e}
+  .line{display:flex;align-items:center;gap:12px;margin-bottom:12px}.line .pic{flex:none;width:96px;height:130px;border-radius:8px;border:2px solid #debc4e}
   .line .nm{font-size:22px}.line .vt{font-size:18px}
   /* Top 9 (top_cat_new*): built to match the organizer's Canva design ("Miss Generation 2027 Infographic").
      Drawn on the plain blank/N.jpg texture; sizes are Canva pt x 4/3. */
@@ -91,21 +95,21 @@
     {% if tl.last %}<div class="w3" style="font-size:{{ tl.last_size }}px">{{ tl.last }}</div>{% endif %}
   </div></div>
   {% for i, left in cols %}{% if t|length > i %}
-  <div class="ab ph top" style="left:{{ left }}px;background-image:url('{{ contestant_img(t[i], 'full') }}')"></div>
+  <div class="ab ph top" {{ face(t[i], 1.14, 70, 'full') }};left:{{ left }}px"></div>
   {% endif %}{% endfor %}
   <div class="ab rband"></div>
   {% for i, left in cols %}<div class="ab rank" style="left:{{ left }}px;top:{{ 641 if i == 0 else 647 }}px">RANK {{ i + 1 }}</div>{% endfor %}
   <div class="ab nband"></div>
   {% for i, left in cols %}{% if t|length > i %}{% set c = t[i] %}{% set fn = (c.name.split() or [""])[0] %}
-  <div class="ab ar tc" style="left:{{ left }}px;top:734px;font-size:{{ 28.8 if fn|length <= 16 else 23 }}px">{{ fn }}</div>
-  <div class="ab ar tc" style="left:{{ left }}px;top:771px;font-size:25.2px;letter-spacing:-.07em">{{ "{:,}".format(c.votes_value|int) }}</div>
-  <div class="ab ar tc" style="left:{{ left }}px;top:805px;font-size:24px">votes</div>
+  <div class="ab ar tc" style="left:{{ left }}px;top:{{ 734 if opt.votes else 760 }}px;font-size:{{ 28.8 if fn|length <= 16 else 23 }}px">{{ fn }}</div>
+  {% if opt.votes %}<div class="ab ar tc" style="left:{{ left }}px;top:771px;font-size:25.2px;letter-spacing:-.07em">{{ "{:,}".format(c.votes_value|int) }}</div>
+  <div class="ab ar tc" style="left:{{ left }}px;top:805px;font-size:24px">votes</div>{% endif %}
   {% endif %}{% endfor %}
   {% for k in range(6) %}{% set y = [846, 915, 985][k // 2] %}{% set left_side = k % 2 == 0 %}
   <div class="ab bar {{ 'l' if left_side else 'r' }}" style="top:{{ y }}px"></div>
   {% if t|length > k + 3 %}{% set c = t[k + 3] %}{% set fn = (c.name.split() or [""])[0] %}
-  <div class="ab ph rp" style="left:{{ 50 if left_side else 958 }}px;top:{{ y + 1 }}px;background-image:url('{{ contestant_img(c) }}')"></div>
-  <div class="ab num {{ 'l' if left_side else 'r' }}" style="{{ 'left:122px' if left_side else 'right:149px' }};top:{{ y + 4 }}px">{{ "{:,}".format(c.votes_value|int) }}<div class="vw">VOTES</div></div>
+  <div class="ab ph rp" {{ face(c, 1, 22) }};left:{{ 50 if left_side else 958 }}px;top:{{ y + 1 }}px"></div>
+  {% if opt.votes %}<div class="ab num {{ 'l' if left_side else 'r' }}" style="{{ 'left:122px' if left_side else 'right:149px' }};top:{{ y + 4 }}px">{{ "{:,}".format(c.votes_value|int) }}<div class="vw">VOTES</div></div>{% endif %}
   <div class="ab bn" style="{{ 'right:591px' if left_side else 'left:565px' }};top:{{ y + 19 }}px;{{ 'font-size:20px' if fn|length > 13 }}">{{ fn }}</div>
   {% endif %}{% endfor %}
   <div class="ab vu" style="top:1065px">VOTING UPDATE</div>
@@ -122,10 +126,10 @@
     {% if tl.last %}<div class="w3" style="font-size:{{ tl.last_size }}px">{{ tl.last }}</div>{% endif %}
   </div></div>
   {% if winner %}{% set ds = winner.description %}
-  <div class="ab ph" style="background-image:url('{{ contestant_img(winner, 'full') }}')"></div>
-  <div class="ab ln" style="top:{{ 1132 if ds else 1138 }}px;font-size:{{ [name_size, 40]|min if ds else name_size }}px;color:{{ d.get('name_color', '#ffffff') }}">{{ winner.name }}</div>
-  {% if ds %}<div class="ab ln" style="top:1175px;font-size:21px;color:{{ d.get('desc_color', '#ffffff') }}">{{ ds }}</div>{% endif %}
-  <div class="ab ln" style="top:{{ 1202 if ds else 1190 }}px;font-size:{{ 30 if ds else 34 }}px;color:{{ d.get('votes_color', '#ffffff') }}">{{ "{:,}".format(winner.votes_value|int) }} votes</div>
+  <div class="ab ph" {{ face(winner, size='full') }}"></div>
+  <div class="ab ln" style="top:{{ (1132 if opt.votes else 1146) if ds else (1138 if opt.votes else 1160) }}px;font-size:{{ [name_size, 40]|min if ds else name_size }}px;color:{{ d.get('name_color', '#ffffff') }}">{{ winner.name }}</div>
+  {% if ds %}<div class="ab ln" style="top:{{ 1175 if opt.votes else 1194 }}px;font-size:21px;color:{{ d.get('desc_color', '#ffffff') }}">{{ ds }}</div>{% endif %}
+  {% if opt.votes %}<div class="ab ln" style="top:{{ 1202 if ds else 1190 }}px;font-size:{{ 30 if ds else 34 }}px;color:{{ d.get('votes_color', '#ffffff') }}">{{ "{:,}".format(winner.votes_value|int) }} votes</div>{% endif %}
   {% else %}<div class="ab ln" style="top:830px;font-size:40px">No votes yet</div>{% endif %}
 {% else %}
   {% if p.thumb_image %}<img class="thumb" src="{{ img(p.thumb_image, 'small') }}" alt="">{% endif %}
@@ -136,23 +140,26 @@
   </div>
   {% if "winner" in category %}
     {% if winner %}
-    <div class="winner"><img src="{{ contestant_img(winner, 'full') }}" alt="">
+    <div class="winner"><div class="pic" {{ face(winner, size='full') }}"></div>
       <div class="nm">{{ winner.name }}</div>{% if winner.description %}<div class="ds">{{ winner.description }}</div>{% endif %}
-      <div class="vt">{{ winner.votes_value|int }} VOTES</div></div>
+      {% if opt.votes %}<div class="vt">{{ winner.votes_value|int }} VOTES</div>{% endif %}</div>
     {% else %}<div class="winner"><div class="nm">No votes yet</div></div>{% endif %}
   {% elif category == "top_all_new" %}
     <div class="cols">
       {% for label, list in [("Male", ranking_m), ("Female", ranking_f)] %}
-      <div><h3>{{ label }}</h3>{% for c in list %}<div class="line"><span class="rk">{{ loop.index }}</span><img src="{{ contestant_img(c) }}" alt=""><div><div class="nm">{{ c.name }}</div><div class="vt">{{ c.votes_value|int }} votes</div></div></div>{% endfor %}</div>
+      <div><h3>{{ label }}</h3>{% for c in list %}<div class="line"><span class="rk">{{ loop.index }}</span><div class="pic" {{ face(c) }}"></div><div><div class="nm">{{ c.name }}</div>{% if opt.votes %}<div class="vt">{{ c.votes_value|int }} votes</div>{% endif %}</div></div>{% endfor %}</div>
       {% endfor %}
     </div>
   {% else %}
     {% set n = ranking|length %}
     <div class="grid" style="grid-template-columns:repeat({{ 3 if n == 9 or n <= 3 else (4 if n in [4,7,8] else 5) }},1fr){% if n <= 3 %};left:{{ 300 - n*70 }}px;right:{{ 300 - n*70 }}px{% endif %}">
-      {% for c in ranking %}<div class="cell"><img src="{{ contestant_img(c) }}" alt=""><span class="rk">{{ loop.index }}</span><div class="nm">{{ c.name }}</div><div class="vt">{{ c.votes_value|int }} votes</div></div>{% else %}<div class="cell nm">No votes yet</div>{% endfor %}
+      {% for c in ranking %}<div class="cell"><div class="pic" {{ face(c) }}"></div><span class="rk">{{ loop.index }}</span><div class="nm">{{ c.name }}</div>{% if opt.votes %}<div class="vt">{{ c.votes_value|int }} votes</div>{% endif %}</div>{% else %}<div class="cell nm">No votes yet</div>{% endfor %}
     </div>
   {% endif %}
   <div class="ts">{{ now_local.strftime("As of %B %d, %Y %I:%M %p") }} · {{ pg.tz_label(p) }} · {{ settings.base_url.split("//")[-1] }}</div>
 {% endif %}
 </div>
+{#- "art": the picture has lettering, frames or ranks drawn in it, so only the lights move, not the picture. -#}
+{% set look = {"kind": "picture", "bg": bgn|int, "art": folder != "blank", "src": "/static/img/infograph/" ~ folder ~ "/" ~ bgn ~ ".jpg" ~ ("?v=3" if folder == "winner_new" else "")} %}
+{% include "pageants/_infograph_scripts.html" %}
 </body></html>

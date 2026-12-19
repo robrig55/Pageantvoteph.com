@@ -4,13 +4,16 @@
 <div class="container-x py-10">
   <a href="/pageants/{{ p.id }}" class="text-sm text-muted hover:text-ink">← {{ p.name }}</a>
   <h1 class="mt-3 text-3xl font-semibold sm:text-4xl">Infograph</h1>
-  <p class="mt-2 text-sm text-muted">Make a shareable 1080×1350 results image for social media.</p>
-  <nav class="tabs mt-6">{% for k, label in categories.items() %}<a href="?category={{ k }}" class="tab {{ 'tab-active' if k == category }}">{{ label }}</a>{% endfor %}</nav>
+  <p class="mt-2 text-sm text-muted">Make a shareable 1080×1350 results image or video for social media.</p>
+  <nav class="tabs mt-6" id="ig-tabs">{% for k, label in categories.items() %}<a href="?category={{ k }}{{ '&format=mp4' if opt.video }}" class="tab {{ 'tab-active' if k == category }}">{{ label }}</a>{% endfor %}</nav>
 
   <div class="mt-6 grid gap-8 lg:grid-cols-[22rem_1fr]">
     <form method="get" style="min-width:0" class="card card-pad grid content-start gap-4" hx-get="/pageants/{{ p.id }}/infograph" hx-trigger="change delay:400ms, submit"
-          hx-target="#ig-preview" hx-select="#ig-preview" hx-swap="outerHTML" hx-push-url="true">
+          hx-target="#ig-preview" hx-select="#ig-preview" hx-select-oob="#ig-tabs" hx-swap="outerHTML" hx-push-url="true">
       <input type="hidden" name="category" value="{{ category }}">
+      <div class="ig-fmt" role="radiogroup" aria-label="Format">{% for v, label in [("jpg", "Image"), ("mp4", "Video")] %}
+        <label><input type="radio" name="format" value="{{ v }}" {% if d.format == v %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+      </div>
       {% if uses_bg %}
       {% set bg_folder = "winner_new" if category.startswith("winner_new") else ("top_all_new" if category == "top_all_new" else "blank") %}
       <fieldset><legend class="label">Background</legend>
@@ -50,9 +53,26 @@
         {% endfor %}
       </div>
       {% endif %}
-      <button type="button" class="btn btn-primary w-full" id="ig-download">Download JPG</button>
+      <div><label class="label" for="ig-votes">Vote counts</label>
+        <select class="input" name="votes" id="ig-votes"><option value="1" {% if opt.votes %}selected{% endif %}>Show</option><option value="0" {% if not opt.votes %}selected{% endif %}>Hide</option></select>
+        {% if not p.show_votes %}<p class="hint">Votes are hidden from the public on this pageant.</p>{% endif %}</div>
+      <div><label class="label" for="ig-zoom">Photo zoom</label>
+        <input class="ig-range" type="range" name="zoom" id="ig-zoom" min="{{ opt.zoom_min }}" max="{{ opt.zoom_max }}" step="5" value="{{ opt.zoom }}"></div>
+      <div><label class="label" for="ig-shift">Photo position (up / down)</label>
+        <input class="ig-range" type="range" name="shift" id="ig-shift" min="-40" max="60" step="2" value="{{ opt.shift }}"></div>
+      <button type="button" class="btn btn-primary w-full" id="ig-download" data-name="{{ p.name }} - {{ categories.get(category, category) }}">Download {{ "MP4" if opt.video else "JPG" }}</button>
+      <p id="ig-error" role="alert" hidden style="color:#b42318;font-size:.875rem;font-weight:600"></p>
     </form>
-    <style>/* the 1080px board shrinks to fit the preview box, also on phones */
+    <style>
+      .ig-fmt{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#f0e9d8}
+      .ig-fmt label{position:relative;cursor:pointer}
+      .ig-fmt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+      .ig-fmt span{display:block;padding:8px;border-radius:9px;text-align:center;font-size:.875rem;font-weight:600;color:#6b6358}
+      .ig-fmt input:checked + span{background:#fff;color:#0c0b0a;box-shadow:0 1px 5px rgba(0,0,0,.16)}
+      .ig-fmt input:focus-visible + span{outline:2px solid #0c0b0a}
+      .ig-range{display:block;width:100%;accent-color:#b88d34;cursor:pointer}
+      .ig-busy>*:not(#ig-download){pointer-events:none;opacity:.6}
+      /* the 1080px board shrinks to fit the preview box, also on phones */
       #ig-box{container-type:inline-size;aspect-ratio:1080/1350}
       #ig-frame{width:1080px;height:1350px;border:0;transform-origin:0 0;transform:scale(.5);transform:scale(tan(atan2(100cqw,1080px)))}
     </style>
@@ -60,23 +80,47 @@
       <div id="ig-box" class="w-full max-w-[540px] overflow-hidden rounded-2xl ring-1 ring-line shadow-card">
         <iframe id="ig-frame" title="Infograph preview" src="/pageants/{{ p.id }}/infograph/render?{{ dict(d, category=category)|urlencode }}"></iframe>
       </div>
-      <p class="hint">The download is full size (1080×1350). Changes apply automatically.</p>
+      <p class="hint">Changes apply automatically. The image is 1080×1350; the video is the same size, 8 seconds, no sound, and loops smoothly.</p>
     </div>
   </div>
 </div>
 <script>
-if (!window.__igDownloadBound) window.__igDownloadBound = true, document.addEventListener("click", async (e) => {
-  const btn = e.target.closest("#ig-download");
-  if (!btn) return;
-  btn.disabled = true; btn.textContent = "Rendering…";
-  try {
-    const w = document.getElementById("ig-frame").contentWindow;
-    if (w.document.fonts) await w.document.fonts.ready;
-    const canvas = await w.html2canvas(w.document.getElementById("board"), {width: 1080, height: 1350, scale: 1, useCORS: true});
-    const a = document.createElement("a");
-    a.download = {{ (p.name ~ " - " ~ category)|tojson }} + ".jpg";
-    a.href = canvas.toDataURL("image/jpeg", 0.95); a.click();
-  } finally { btn.disabled = false; btn.textContent = "Download JPG"; }
-}, {once: false});
+if (!window.__igBound) {  // pages are swapped in by htmx: bind once, look everything up at click time
+  window.__igBound = true;
+  const el = (id) => document.getElementById(id);
+  const isVideo = () => el("ig-download").form.elements.format.value === "mp4";
+  const idle = () => { el("ig-download").disabled = false; el("ig-download").textContent = "Download " + (isVideo() ? "MP4" : "JPG"); };
+  const busy = () => el("ig-download").form.classList.contains("ig-busy");
+  // Never download a picture older than the options: the button waits for the new preview.
+  document.addEventListener("change", (e) => { if (e.target.form && e.target.form === el("ig-download")?.form) { idle(); el("ig-download").disabled = true; } });
+  document.addEventListener("load", (e) => { if (e.target.id === "ig-frame" && el("ig-download") && !busy()) idle(); }, true);
+  for (const name of ["htmx:responseError", "htmx:sendError"]) document.addEventListener(name, () => { if (el("ig-download") && !busy()) idle(); });
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("#ig-download");
+    if (!btn) return;
+    const form = btn.form, error = el("ig-error"), mp4 = isVideo(), w = el("ig-frame").contentWindow;
+    btn.disabled = true; btn.textContent = mp4 ? "Making the video…" : "Rendering…"; error.hidden = true;
+    form.classList.add("ig-busy");
+    try {
+      if (w.document.fonts) await w.document.fonts.ready;
+      await w.igReady;
+      let blob;
+      if (mp4) blob = await w.igMotion.mp4((p) => { btn.textContent = `Making the video… ${Math.round(p * 100)}%`; });
+      else {
+        const canvas = await w.html2canvas(w.document.getElementById("board"), {width: 1080, height: 1350, scale: 1, useCORS: true, logging: false});
+        blob = await new Promise((ok, no) => canvas.toBlob((b) => b ? ok(b) : no(new Error("empty image")), "image/jpeg", 0.95));
+      }
+      const a = document.createElement("a"), url = URL.createObjectURL(blob);
+      a.href = url; a.download = btn.dataset.name.replace(/[\/\\:*?"<>|]+/g, "-") + (mp4 ? ".mp4" : ".jpg");
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (err) {
+      console.error(err);
+      error.textContent = err && err.message === "unsupported" ? "This browser can’t make MP4 videos. Use the latest Chrome, Edge or Safari."
+        : `The ${mp4 ? "video" : "image"} could not be made. Reload the page and try again.`;
+      error.hidden = false;
+    } finally { form.classList.remove("ig-busy"); if (btn.isConnected) idle(); }
+  });
+}
 </script>
 {% endblock %}

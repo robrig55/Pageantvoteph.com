@@ -1174,3 +1174,26 @@ def test_congratulations_winner_infograph(browser, db):
     page = browser.get(f"/pageants/{p.id}/infograph?category=winner_new&background=9").text
     assert "title_color=%231f1a12" in page       # light background: dark text
     assert page.count('type="radio" name="background"') == 10 and 'value="9" aria-label="Background 9" checked' in page
+
+
+def test_infograph_video_votes_and_photo_options(browser, db):
+    """Image/Video, hide votes, photo zoom and position work on every design and survive bad values."""
+    org = make_user(db, "org@example.com")
+    p, (ana, *_rest) = make_pageant(db, org, category=Category.female_only)
+    ana.votes_count = 1868
+    db.commit()
+    browser.login("org@example.com", "password123")
+    url = f"/pageants/{p.id}/infograph"
+    for cat in ("top_contestants", "top_cat_new", "winner", "winner_new", "top10_a", "top10_b", "top5_a", "top5_b"):
+        shown = browser.get(f"{url}/render?category={cat}").text
+        assert ("1,868" in shown or "1868" in shown) and "igPhotos(100, 0)" in shown and "igMotion.start" not in shown, cat
+        r = browser.get(f"{url}/render?category={cat}&votes=0&zoom=130&shift=-10&format=mp4").text
+        assert "1,868" not in r and "1868" not in r and "igPhotos(130, -10)" in r and "igMotion.start" in r, cat
+        r = browser.get(f"{url}/render?category={cat}&zoom=abc&shift=999")
+        assert r.status_code == 200 and "igPhotos(100, 60)" in r.text, cat
+    page = browser.get(f"{url}?category=top5_b&format=mp4&votes=0&zoom=45").text
+    assert "Download MP4" in page and 'name="zoom" id="ig-zoom" min="45"' in page and "votes=0&amp;zoom=45" in page
+    p.show_votes = False  # hidden from the public: the image hides them too unless the organizer says otherwise
+    db.commit()
+    assert "1,868" not in browser.get(f"{url}/render?category=top5_a").text
+    assert "1,868" in browser.get(f"{url}/render?category=top5_a&votes=1").text

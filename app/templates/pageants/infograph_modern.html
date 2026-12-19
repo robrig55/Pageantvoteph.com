@@ -5,8 +5,9 @@
 {% set t = ranking %}
 {% set dark = style == "a" %}
 {% macro face(c, zoom, focus=37, size="full") -%}
-background-image:url('{{ contestant_img(c, size) }}');background-size:auto {{ zoom }}%;background-position:50% {{ focus }}%
+data-face="{{ zoom }} 50 {{ focus }} h" style="background-image:url('{{ contestant_img(c, size) }}');background-repeat:no-repeat;background-size:auto {{ zoom }}%;background-position:50% {{ focus }}%
 {%- endmacro %}
+{% macro votes(c) -%}{% if opt.votes %}<b>{{ "{:,}".format(c.votes_value|int) }}</b> votes{% endif %}{%- endmacro %}
 <!doctype html>
 <html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500&display=swap" rel="stylesheet">
@@ -112,16 +113,16 @@ html,body{width:1080px;height:1350px;overflow:hidden;background:{{ '#0c0b0a' if 
   </div>
   {% set ph = 440 if n == 5 else 400 %}
   <div class="box" style="left:64px;right:64px;top:250px">
-    <div class="lab">{{ "The race for the crown" if close else "Out in front" }}</div>
+    <div class="lab">{{ "The race for the crown" if close and opt.votes else "Out in front" }}</div>
     <div style="display:flex;gap:28px">
       {% for c, cls in [(a, "c1"), (b, "c2")] %}{% if c %}
       <div class="{{ cls }}" style="width:462px">
-        <div class="ph" style="height:{{ ph }}px;{{ face(c, 241, 40) }}"><span class="medal">{{ loop.index }}</span></div>
+        <div class="ph" {{ face(c, 241, 40) }};height:{{ ph }}px"><span class="medal">{{ loop.index }}</span></div>
         <div class="cn pf clip">{{ nm(c.name) }}</div>
-        <div class="cv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div>
+        <div class="cv">{{ votes(c) }}</div>
       </div>{% endif %}{% endfor %}
     </div>
-    {% if b %}
+    {% if b and opt.votes %}
     <div style="margin-top:30px">
       <div class="bar"><span style="width:{{ '%.2f'|format(pa) }}%"></span></div>
       <div class="mt"><span>{% if close %}Only <b>{{ "{:,}".format(gap) }} votes</b> separate the top two{% else %}Leading by <b>{{ "{:,}".format(gap) }} votes</b>{% endif %}</span><span>{{ '%.1f'|format(pa) }}% · {{ '%.1f'|format(100 - pa) }}%</span></div>
@@ -132,14 +133,14 @@ html,body{width:1080px;height:1350px;overflow:hidden;background:{{ '#0c0b0a' if 
     <div class="lab">Ranks 3 – {{ t|length }}</div>
     {% if n == 5 %}
     <div class="trio">{% for c in t[2:] %}
-      <div class="tc{{ ' r3' if loop.first }}"><div class="tp" style="{{ face(c, 232) }}"><span class="tr">{{ loop.index + 2 }}</span></div>
-        <div class="tt"><div class="tn pf">{{ nm(c.name) }}</div><div class="tv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div></div></div>
+      <div class="tc{{ ' r3' if loop.first }}"><div class="tp" {{ face(c, 232) }}"><span class="tr">{{ loop.index + 2 }}</span></div>
+        <div class="tt"><div class="tn pf">{{ nm(c.name) }}</div><div class="tv">{{ votes(c) }}</div></div></div>
     {% endfor %}</div>
     {% else %}
     <div class="rows">{% for c in t[2:] %}
       <div class="row{{ ' r3' if loop.first }}{{ ' last' if loop.index in [4, 8] or loop.last }}"><span class="rk">{{ loop.index + 2 }}</span>
-        <span class="av" style="{{ face(c, 241, 37, 'regular') }}"></span>
-        <span class="rn">{{ nm(c.name) }}</span><span class="rv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</span></div>
+        <span class="av" {{ face(c, 241, 37, 'regular') }}"></span>
+        <span class="rn">{{ nm(c.name) }}</span><span class="rv">{{ votes(c) }}</span></div>
     {% endfor %}</div>
     {% endif %}
   </div>{% endif %}
@@ -158,8 +159,8 @@ html,body{width:1080px;height:1350px;overflow:hidden;background:{{ '#0c0b0a' if 
   </div>
   <div class="box podium">
     {% for i, cls in [(1, "p2"), (0, "p1"), (2, "p3")] %}{% if t|length > i %}{% set c = t[i] %}
-    <div class="pod {{ cls }}"><div class="pp" style="{{ face(c, 208) }}"></div>
-      <div class="pn pf">{{ nm(c.name) }}</div><div class="pv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div>
+    <div class="pod {{ cls }}"><div class="pp" {{ face(c, 208) }}"></div>
+      <div class="pn pf">{{ nm(c.name) }}</div><div class="pv">{{ votes(c) }}</div>
       <div class="step">{{ i + 1 }}</div></div>
     {% endif %}{% endfor %}
   </div>
@@ -168,17 +169,19 @@ html,body{width:1080px;height:1350px;overflow:hidden;background:{{ '#0c0b0a' if 
   <div class="box lab2">Ranks 4 – {{ t|length }}</div>
   {% if n == 5 %}
   <div class="box duo">{% for c in t[3:] %}
-    <div class="wide"><div class="wp" style="{{ face(c, 212) }}"></div>
+    <div class="wide"><div class="wp" {{ face(c, 212) }}"></div>
       <div class="wt"><span class="wr">{{ loop.index + 3 }}</span><div class="wn pf">{{ nm(c.name) }}</div>
-        <div class="wv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div></div></div>
+        <div class="wv">{{ votes(c) }}</div></div></div>
   {% endfor %}</div>
   {% else %}
   <div class="box strip">{% for c in t[3:] %}
-    <div class="mini"><div class="mp" style="{{ face(c, 232, 37, 'regular') }}"><span class="mr">{{ loop.index + 3 }}</span></div>
-      <div class="mn">{{ nm(c.name) }}</div><div class="mv"><b>{{ "{:,}".format(c.votes_value|int) }}</b> votes</div></div>
+    <div class="mini"><div class="mp" {{ face(c, 232, 37, 'regular') }}"><span class="mr">{{ loop.index + 3 }}</span></div>
+      <div class="mn">{{ nm(c.name) }}</div><div class="mv">{{ votes(c) }}</div></div>
   {% endfor %}</div>
   {% endif %}{% endif %}
   <div class="box foot"><div class="ft pf">{{ footer }}</div><div class="cta">{{ cta }}</div></div>
 {% endif %}
 </div>
+{% set look = {"kind": style} %}
+{% include "pageants/_infograph_scripts.html" %}
 </body></html>

@@ -482,18 +482,34 @@ def infograph(pageant_id: int, request: Request, category: str = "top_contestant
         "name_color": "#ffffff", "desc_color": "#ffffff", "votes_color": "#ffffff", "label_color": "#ffffff",
         "timestamp_color": "#debc4e",
     }
+    opt = _infograph_options(p, category, request.query_params)
+    defaults |= {"format": "mp4" if opt["video"] else "jpg", "votes": "1" if opt["votes"] else "0",
+                 "zoom": str(opt["zoom"]), "shift": str(opt["shift"])}
     if category.startswith("top_cat"):  # Top 9 follows the organizer's Canva design: white timestamp, end-date line
         defaults["timestamp_color"] = "#ffffff"
         if pg.phase(p) == "ongoing":
             defaults["subtitle"] = _top9_subtitle(p)
     if category.startswith("winner_new"):  # Congratulations follows the organizer's sample: pageant name in white
         defaults["title"], defaults["title_color"] = p.name, "#ffffff"
-    details = {k: request.query_params.get(k, v) for k, v in defaults.items()}
+    details = {k: v if k in ("format", "votes", "zoom", "shift") else request.query_params.get(k, v) for k, v in defaults.items()}
     if category.startswith("winner_new") and details["background"] in WINNER_NEW_LIGHT_BGS:
         details.update({k: "#1f1a12" for k, v in details.items() if k.endswith("_color") and v == "#ffffff"})
     return render(request, "pageants/infograph.html", {"p": p, "category": category, "d": details,
-                                                       "categories": _available_infographs(p), "is_winner": is_winner,
+                                                       "categories": _available_infographs(p), "is_winner": is_winner, "opt": opt,
                                                        "uses_bg": "_new" in category, "modern": category in INFOGRAPH_MODERN})
+
+
+def _infograph_options(p: Pageant, category: str, q) -> dict:
+    """Image or video, votes shown or hidden, photo zoom (%) and photo position. Anything missing or invalid gets its default.
+    The A/B designs crop photos closely, so they can also zoom out; in the others a photo already just fills its frame."""
+    def number(name, default, low, high):
+        try:
+            return max(low, min(high, int(q.get(name, default))))
+        except ValueError:
+            return default
+    low, high = (45, 160) if category in INFOGRAPH_MODERN else (100, 250)
+    return {"video": q.get("format") == "mp4", "votes": (q.get("votes") or ("1" if p.show_votes else "0")) == "1",
+            "zoom": number("zoom", 100, low, high), "zoom_min": low, "zoom_max": high, "shift": number("shift", 0, -40, 60)}
 
 
 # Congratulations backgrounds that are too light for the default white text.
@@ -523,9 +539,10 @@ def infograph_render(pageant_id: int, request: Request, category: str = "top_con
          if not k.endswith("_color") or re.fullmatch(r"#[0-9a-fA-F]{6}", v)}
     g = (Gender.male if category.endswith("_m") or category.startswith(("m_", "top_m")) else
          Gender.female if category.endswith("_f") or category.startswith(("f_", "top_f")) else None)
+    opt = _infograph_options(p, category, request.query_params)
     if category in INFOGRAPH_MODERN:
-        return render(request, "pageants/infograph_modern.html", _modern_context(p, category, d))
-    ctx = {"p": p, "category": category, "d": d, "now_local": pg.local(pg.now_utc(), p)}
+        return render(request, "pageants/infograph_modern.html", _modern_context(p, category, d) | {"opt": opt})
+    ctx = {"p": p, "category": category, "d": d, "opt": opt, "now_local": pg.local(pg.now_utc(), p)}
     if "winner" in category:
         ctx["winner"] = w = (pg.top(p, 1, g) or [None])[0]
         if category.startswith("winner_new"):

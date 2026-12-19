@@ -1,0 +1,8 @@
+{#- End of both infograph boards: photo zoom/position (always) and the moving background (Video). See static/js/infograph.js. -#}
+<style>html.moving #board{background:none !important}#ig-motion{position:absolute;left:0;top:0;width:1080px;height:1350px}</style>
+<script src="/static/js/infograph.js?v=1"></script>
+{% if opt.video %}<script src="/static/js/vendor/mp4-muxer.js"></script>{% endif %}
+<script>
+window.igReady = igPhotos({{ opt.zoom }}, {{ opt.shift }});
+{% if opt.video %}igMotion.start({{ look|tojson }});{% endif %}
+</script>
