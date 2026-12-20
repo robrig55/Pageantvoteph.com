@@ -3,13 +3,19 @@
 {% macro face(c, scale=1, y=50, size='regular') -%}
 data-face="{{ scale }} 50 {{ y }} c" style="background-image:url('{{ contestant_img(c, size) }}')
 {%- endmacro %}
-{% set folder = "winner_new" if "winner_new" in category else ("blank" if category.startswith("top_cat") else ("top_all_new" if category == "top_all_new" else "blank")) %}
+{#- One contestant on a Top 9 / Top 5 Male & Female bar: photo, votes and first name. -#}
+{% macro bar_row(c, left_side, y) %}{% set fn = (c.name.split() or [""])[0] %}
+  <div class="ab ph rp {{ 'l' if left_side else 'r' }}" {{ face(c, 1, 22) }};left:{{ 50 if left_side else 958 }}px;top:{{ y + 1 }}px"></div>
+  {% if opt.votes %}<div class="ab num {{ 'l' if left_side else 'r' }}" style="{{ 'left:122px' if left_side else 'right:149px' }};top:{{ y + 4 }}px">{{ "{:,}".format(c.votes_value|int) }}<div class="vw">VOTES</div></div>{% endif %}
+  <div class="ab bn {{ 'l' if left_side else 'r' }}" style="{{ 'right:591px' if left_side else 'left:565px' }};top:{{ y + 19 }}px;{{ 'font-size:20px' if fn|length > 13 }}">{{ fn }}</div>
+{% endmacro %}
+{% set folder = "winner_new" if "winner_new" in category else ("top5" if category == "top_all_new" and bgn == "2" else "blank") %}
 <!doctype html>
 <html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inria+Serif:wght@700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
 {% set wn = category.startswith("winner_new") %}
 {% if wn %}<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap" rel="stylesheet">{% endif %}
-{% if category.startswith("top_cat") %}<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Audiowide&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">{% endif %}
+{% if category.startswith("top_cat") or category == "top_all_new" %}<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Audiowide&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">{% endif %}
 <style>
   /* Licensed font files go in static/fonts/; until then the Google fallbacks after them are used. */
   @font-face{font-family:'Mokoto';src:url('/static/fonts/mokoto.woff2') format('woff2'),url('/static/fonts/mokoto.ttf') format('truetype'),url('/static/fonts/mokoto.otf') format('opentype')}
@@ -33,10 +39,6 @@ data-face="{{ scale }} 50 {{ y }} c" style="background-image:url('{{ contestant_
   .cell{text-align:center}.cell .pic{box-sizing:border-box;width:100%;aspect-ratio:29/40;margin-bottom:5px;border-radius:10px;border:3px solid #debc4e}
   .cell .nm{font-size:22px;margin-top:6px}.cell .vt{font-size:18px}
   .rk{display:inline-block;background:#debc4e;color:#1a1407;text-shadow:none;border-radius:999px;padding:0 12px;font-weight:800;font-size:18px}
-  .cols{position:absolute;top:440px;left:40px;right:40px;display:grid;grid-template-columns:1fr 1fr;gap:30px}
-  .cols h3{text-align:center;font-size:32px;margin:0 0 10px;color:#debc4e;font-family:'Inria Serif',serif}
-  .line{display:flex;align-items:center;gap:12px;margin-bottom:12px}.line .pic{flex:none;width:96px;height:130px;border-radius:8px;border:2px solid #debc4e}
-  .line .nm{font-size:22px}.line .vt{font-size:18px}
   /* Top 9 (top_cat_new*): built to match the organizer's Canva design ("Miss Generation 2027 Infographic").
      Drawn on the plain blank/N.jpg texture; sizes are Canva pt x 4/3. */
   {% set glow = d.get('title_color', '#debc4e') %}
@@ -68,6 +70,21 @@ data-face="{{ scale }} 50 {{ y }} c" style="background-image:url('{{ contestant_
   .t9 .asof{left:-26px;right:0;text-align:center;font-size:39.5px;letter-spacing:-.05em;text-transform:uppercase;color:{{ d.get('timestamp_color', '#ffffff') }}}
   .t9 .sub9{left:164px;right:186px;text-align:center;font-family:Arial,Arimo,sans-serif;font-size:17px;line-height:14px;letter-spacing:-.03em;text-transform:uppercase;white-space:pre-line;color:{{ d.get('subtitle_color', '#ffffff') }};text-shadow:none}
   .t9 .soc{left:250px;top:1255px;width:550px;height:45px}
+  /* Top 5 Male & Female (top_all_new): the Top 9 look with two men and two women on top, built to match the organizer's
+     "Top 5 Male & Female Contestants.jpg". */
+  .t5 .ttl{left:0} .t5 .ttl .w1{padding-left:12px} .t5 .ttl .w3{margin-right:5%}
+  .t5 .vu{color:{{ d.get('timestamp_color', '#ffffff') }}} .t5 .num,.t5 .num .vw{color:{{ d.get('votes_color', '#ffffff') }}}
+  .t5 .top{width:244px;background-size:cover;background-position:50% 50%}
+  .t5 .rank{letter-spacing:-.04em}
+  .t5 .tc{width:244px}
+  .t5 .tn{font-weight:700;font-family:Arial,Arimo,sans-serif;line-height:1;white-space:nowrap;text-shadow:none}
+  .t5 .tv{font-family:'Mont','Montserrat',sans-serif;line-height:1;text-shadow:none}
+  .t5 .bar.l{width:406px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.9))}
+  .t5 .bar.r{left:563px;width:406px;background:linear-gradient(90deg,rgba(255,255,255,.9),rgba(255,255,255,0))}
+  .t5 .vu,.t5 .asof{left:0}
+  .t5 .rp.l{margin-left:9px} .t5 .rp.r{margin-left:15px} .t5 .bn{letter-spacing:-.03em} .t5 .bn.l{margin-right:-11px} .t5 .bn.r{margin-left:12px}
+  .t5 .num.l{margin-left:10px} .t5 .num.r{margin-right:-26px} .t5 .num.r .vw{right:22px}
+  .t5 .sub9{left:170px;right:170px;font-size:17.5px;line-height:15px}
   /* Congratulations (winner_new*): built to match the organizer's "Winner Congratulations.jpg" sample.
      winner_new/N.jpg already has the crown, the glowing "Congratulations", the gold frame and the social handles. */
   #board.wn{font-family:Arial,Arimo,sans-serif;text-transform:uppercase;text-shadow:none}
@@ -81,7 +98,7 @@ data-face="{{ scale }} 50 {{ y }} c" style="background-image:url('{{ contestant_
 </style>
 <script src="/static/js/vendor/html2canvas.min.js"></script>
 </head><body>
-<div id="board"{% if category.startswith("top_cat") %} class="t9"{% elif wn %} class="wn"{% endif %}>
+<div id="board"{% if category.startswith("top_cat") %} class="t9"{% elif category == "top_all_new" %} class="t9 t5"{% elif wn %} class="wn"{% endif %}>
 {% if category.startswith("top_cat") %}
   {% set t = ranking %}
   {% set cols = [(1, 100), (0, 385), (2, 670)] %}
@@ -107,15 +124,39 @@ data-face="{{ scale }} 50 {{ y }} c" style="background-image:url('{{ contestant_
   {% endif %}{% endfor %}
   {% for k in range(6) %}{% set y = [846, 915, 985][k // 2] %}{% set left_side = k % 2 == 0 %}
   <div class="ab bar {{ 'l' if left_side else 'r' }}" style="top:{{ y }}px"></div>
-  {% if t|length > k + 3 %}{% set c = t[k + 3] %}{% set fn = (c.name.split() or [""])[0] %}
-  <div class="ab ph rp" {{ face(c, 1, 22) }};left:{{ 50 if left_side else 958 }}px;top:{{ y + 1 }}px"></div>
-  {% if opt.votes %}<div class="ab num {{ 'l' if left_side else 'r' }}" style="{{ 'left:122px' if left_side else 'right:149px' }};top:{{ y + 4 }}px">{{ "{:,}".format(c.votes_value|int) }}<div class="vw">VOTES</div></div>{% endif %}
-  <div class="ab bn" style="{{ 'right:591px' if left_side else 'left:565px' }};top:{{ y + 19 }}px;{{ 'font-size:20px' if fn|length > 13 }}">{{ fn }}</div>
-  {% endif %}{% endfor %}
+  {% if t|length > k + 3 %}{{ bar_row(t[k + 3], left_side, y) }}{% endif %}{% endfor %}
   <div class="ab vu" style="top:1065px">VOTING UPDATE</div>
   {% set tzl = pg.tz_label(p) %}
   <div class="ab ar asof" style="top:1124px">As of {{ now_local.strftime("%b %-d, %Y") }} {{ now_local.strftime("%-I%p" if now_local.minute == 0 else "%-I:%M%p") }} {{ tzl.split("(")[-1].rstrip(")") if "(" in tzl else tzl }}</div>
   <div class="ab sub9" style="top:1187px">{{ d.get("subtitle", "") }}</div>
+  <img class="ab soc" src="/static/img/infograph/layover/top_cat_socials.png" alt="">
+{% elif category == "top_all_new" %}
+  {% set m, f = ranking_m, ranking_f %}
+  {% set four = [(m[1:2], 52, 387, 321), (m[:1], 296, 367, 341), (f[:1], 540, 367, 341), (f[1:2], 784, 387, 321)] %}
+  <img class="ab pvlogo" src="/static/img/infograph/pv-crown.png?v=2" alt="">
+  {% set plogo = img(p.logo_image, 'original') if p.logo_image else (img(p.thumb_image, 'small') if p.thumb_image else None) %}
+  {% if plogo %}<div class="ab plogo" style="background-image:url('{{ plogo }}')"></div>{% endif %}
+  <div class="ab ttl" style="top:{{ tl.top }}px"><div class="stack">
+    {% if tl.first %}<div class="w1" style="font-size:{{ tl.first_size }}px">{{ tl.first }}</div>{% endif %}
+    <div class="w2" style="font-size:{{ tl.big_size }}px;margin-bottom:{{ -tl.pull }}px">{% for line in tl.big %}<div>{{ line }}</div>{% endfor %}</div>
+    {% if tl.last %}<div class="w3" style="font-size:{{ tl.last_size }}px">{{ tl.last }}</div>{% endif %}
+  </div></div>
+  {% for who, left, top, height in four %}{% for c in who %}{% set fn = (c.name.split() or [""])[0] %}
+  <div class="ab ph top" {{ face(c, size='full') }};left:{{ left }}px;top:{{ top }}px;height:{{ height }}px"></div>
+  <div class="ab tc tn" style="left:{{ left }}px;top:{{ 742 if opt.votes else 775 }}px;font-size:{{ 31 if fn|length <= 10 else (24 if fn|length <= 13 else 19) }}px;color:{{ d.get('name_color', '#ffffff') }}">{{ fn }}</div>
+  {% if opt.votes %}<div class="ab tc tv" style="left:{{ left }}px;top:781px;font-size:25px;color:{{ d.get('votes_color', '#ffffff') }}">{{ "{:,}".format(c.votes_value|int) }}</div>
+  <div class="ab tc tv" style="left:{{ left }}px;top:816px;font-size:26px;color:{{ d.get('votes_color', '#ffffff') }}">votes</div>{% endif %}
+  {% endfor %}{% endfor %}
+  {% if m|length > 1 %}<div class="ab rank" style="left:52px;width:244px;top:641px;font-size:45px">RANK 2</div>{% endif %}
+  {% if m or f %}<div class="ab rank" style="left:296px;width:488px;top:606px;font-size:76px">RANK 1</div>{% endif %}
+  {% if f|length > 1 %}<div class="ab rank" style="left:784px;width:244px;top:641px;font-size:45px">RANK 2</div>{% endif %}
+  {% for y in [856, 926, 996] %}{% set i = loop.index + 1 %}
+  <div class="ab bar l" style="top:{{ y }}px"></div><div class="ab bar r" style="top:{{ y }}px"></div>
+  {% if m|length > i %}{{ bar_row(m[i], True, y) }}{% endif %}{% if f|length > i %}{{ bar_row(f[i], False, y) }}{% endif %}
+  {% endfor %}
+  <div class="ab vu" style="top:1081px;font-size:59px;letter-spacing:0">VOTING UPDATE</div>
+  <div class="ab ar asof" style="top:1136px;letter-spacing:-.01em">As of {{ now_local.strftime("%B %-d, %Y | %-I:%M") }} {{ "a.m." if now_local.hour < 12 else "p.m." }}</div>
+  <div class="ab sub9" style="top:1212px">{{ d.get("subtitle", "") }}</div>
   <img class="ab soc" src="/static/img/infograph/layover/top_cat_socials.png" alt="">
 {% elif wn %}
   {% set plogo = img(p.logo_image, 'original') if p.logo_image else (img(p.thumb_image, 'small') if p.thumb_image else None) %}
@@ -144,12 +185,6 @@ data-face="{{ scale }} 50 {{ y }} c" style="background-image:url('{{ contestant_
       <div class="nm">{{ winner.name }}</div>{% if winner.description %}<div class="ds">{{ winner.description }}</div>{% endif %}
       {% if opt.votes %}<div class="vt">{{ winner.votes_value|int }} VOTES</div>{% endif %}</div>
     {% else %}<div class="winner"><div class="nm">No votes yet</div></div>{% endif %}
-  {% elif category == "top_all_new" %}
-    <div class="cols">
-      {% for label, list in [("Male", ranking_m), ("Female", ranking_f)] %}
-      <div><h3>{{ label }}</h3>{% for c in list %}<div class="line"><span class="rk">{{ loop.index }}</span><div class="pic" {{ face(c) }}"></div><div><div class="nm">{{ c.name }}</div>{% if opt.votes %}<div class="vt">{{ c.votes_value|int }} votes</div>{% endif %}</div></div>{% endfor %}</div>
-      {% endfor %}
-    </div>
   {% else %}
     {% set n = ranking|length %}
     <div class="grid" style="grid-template-columns:repeat({{ 3 if n == 9 or n <= 3 else (4 if n in [4,7,8] else 5) }},1fr){% if n <= 3 %};left:{{ 300 - n*70 }}px;right:{{ 300 - n*70 }}px{% endif %}">
@@ -160,6 +195,6 @@ data-face="{{ scale }} 50 {{ y }} c" style="background-image:url('{{ contestant_
 {% endif %}
 </div>
 {#- "art": the picture has lettering, frames or ranks drawn in it, so only the lights move, not the picture. -#}
-{% set look = {"kind": "picture", "bg": bgn|int, "art": folder != "blank", "src": "/static/img/infograph/" ~ folder ~ "/" ~ bgn ~ ".jpg" ~ ("?v=3" if folder == "winner_new" else "")} %}
+{% set look = {"kind": "picture", "bg": bgn|int, "art": folder == "winner_new", "src": "/static/img/infograph/" ~ folder ~ "/" ~ bgn ~ ".jpg" ~ ("?v=3" if folder == "winner_new" else "")} %}
 {% include "pageants/_infograph_scripts.html" %}
 </body></html>

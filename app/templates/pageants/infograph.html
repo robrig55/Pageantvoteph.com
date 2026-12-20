@@ -15,11 +15,11 @@
         <label><input type="radio" name="format" value="{{ v }}" {% if d.format == v %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
       </div>
       {% if uses_bg %}
-      {% set bg_folder = "winner_new" if category.startswith("winner_new") else ("top_all_new" if category == "top_all_new" else "blank") %}
+      {% set bg_folder = "winner_new" if category.startswith("winner_new") else "blank" %}
       <fieldset><legend class="label">Background</legend>
         <div class="bg-grid">{% for n in range(1, 11) %}
           <label class="bg-opt" title="Background {{ n }}"><input type="radio" name="background" value="{{ n }}" aria-label="Background {{ n }}" {% if d.background == n|string or (n == 1 and d.background not in "1 2 3 4 5 6 7 8 9 10".split()) %}checked{% endif %}>
-            <img src="/static/img/infograph/thumbs/{{ bg_folder }}/{{ n }}.jpg?v=2" alt="" width="160" height="200"></label>{% endfor %}
+            <img src="/static/img/infograph/thumbs/{{ "top5" if category == "top_all_new" and n == 2 else bg_folder }}/{{ n }}.jpg?v=2" alt="" width="160" height="200"></label>{% endfor %}
         </div></fieldset>
       <style>
         .bg-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}

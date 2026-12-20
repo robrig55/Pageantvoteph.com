@@ -1197,3 +1197,20 @@ def test_infograph_video_votes_and_photo_options(browser, db):
     db.commit()
     assert "1,868" not in browser.get(f"{url}/render?category=top5_a").text
     assert "1,868" in browser.get(f"{url}/render?category=top5_a&votes=1").text
+
+
+def test_top5_male_female_infograph_follows_design(browser, db):
+    """Two men and two women on top (2-1-1-2), ranks 3-5 in the bars, as in "Top 5 Male & Female Contestants.jpg"."""
+    org = make_user(db, "org@example.com")
+    p, cs = make_pageant(db, org, category=Category.male_and_female)
+    for i, c in enumerate(cs):
+        c.votes_count = 1000 + i
+    db.commit()
+    browser.login("org@example.com", "password123")
+    page = browser.get(f"/pageants/{p.id}/infograph?category=top_all_new").text
+    assert 'value="2" aria-label="Background 2" checked' in page and "thumbs/top5/2.jpg" in page
+    r = browser.get(f"/pageants/{p.id}/infograph/render?category=top_all_new&background=2").text
+    assert 'class="t9 t5"' in r and "infograph/top5/2.jpg" in r and "RANK 1" in r and "VOTING UPDATE" in r
+    assert all(f"1,00{i}" in r for i in range(len(cs)))
+    hidden = browser.get(f"/pageants/{p.id}/infograph/render?category=top_all_new&background=1&votes=0").text
+    assert "1,000" not in hidden and "infograph/blank/1.jpg" in hidden

@@ -489,10 +489,16 @@ def infograph(pageant_id: int, request: Request, category: str = "top_contestant
         defaults["timestamp_color"] = "#ffffff"
         if pg.phase(p) == "ongoing":
             defaults["subtitle"] = _top9_subtitle(p)
+    if category == "top_all_new":  # follows the organizer's "Top 5 Male & Female Contestants.jpg": purple, white timestamp
+        defaults["background"], defaults["timestamp_color"] = "2", "#ffffff"
+        if pg.phase(p) == "ongoing":
+            end = pg.local(p.voting_end, p)
+            defaults["subtitle"] = f"Support your favourite candidate by voting daily. Voting ends on {end:%B %-d, %Y} | {end:%-I:%M %p}"
     if category.startswith("winner_new"):  # Congratulations follows the organizer's sample: pageant name in white
         defaults["title"], defaults["title_color"] = p.name, "#ffffff"
     details = {k: v if k in ("format", "votes", "zoom", "shift") else request.query_params.get(k, v) for k, v in defaults.items()}
-    if category.startswith("winner_new") and details["background"] in WINNER_NEW_LIGHT_BGS:
+    light = WINNER_NEW_LIGHT_BGS if category.startswith("winner_new") else {"6", "7", "9"} if category == "top_all_new" else ()
+    if details["background"] in light:
         details.update({k: "#1f1a12" for k, v in details.items() if k.endswith("_color") and v == "#ffffff"})
     return render(request, "pageants/infograph.html", {"p": p, "category": category, "d": details,
                                                        "categories": _available_infographs(p), "is_winner": is_winner, "opt": opt,
@@ -550,6 +556,7 @@ def infograph_render(pageant_id: int, request: Request, category: str = "top_con
             ctx["name_size"] = fit_arial(w.name, 45, 940) if w else 45
     elif category == "top_all_new":
         ctx["ranking_m"], ctx["ranking_f"] = pg.top(p, 5, Gender.male), pg.top(p, 5, Gender.female)
+        ctx["tl"] = title_lines(d.get("title") or p.name, 985)
     else:
         ctx["ranking"] = pg.top(p, 9 if category.startswith("top_cat") else 10, g)
         ctx["tl"] = title_lines(d.get("title") or p.name)

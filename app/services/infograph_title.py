@@ -52,21 +52,21 @@ def _split(title: str) -> tuple[str, str, str]:
     return (main[:m.end()].strip(), main[m.end():], last) if m else ("", main, last)
 
 
-def title_lines(title: str) -> dict:
+def title_lines(title: str, max_width: int = _MAX_WIDTH) -> dict:
     """Text and font sizes for the template: first, big (1 or 2 lines), last, their sizes, and the top position."""
     first, main, last = _split(title)
-    big, size = [main], min(_BIG, _MAX_WIDTH / _em(main, _BIG_SPACING))
+    big, size = [main], min(_BIG, max_width / _em(main, _BIG_SPACING))
     words = main.split()
     if size < _WRAP_BELOW and len(words) > 1:
         big = min(([" ".join(words[:i]), " ".join(words[i:])] for i in range(1, len(words))),
                   key=lambda pair: max(_em(x, _BIG_SPACING) for x in pair))
-        size = min(_BIG_WRAPPED, _MAX_WIDTH / max(_em(x, _BIG_SPACING) for x in big))
+        size = min(_BIG_WRAPPED, max_width / max(_em(x, _BIG_SPACING) for x in big))
     big_width = size * max(_em(x, _BIG_SPACING) for x in big)
 
     def small(text: str) -> float:
         em = _em(text, _SMALL_SPACING)
         wanted = max(_SMALL_MIN, big_width * 1.1 / em)      # not much wider than the big line
-        return round(min(_SMALL, .8 * size if len(big) > 1 else _SMALL, wanted, _MAX_WIDTH / em), 1)
+        return round(min(_SMALL, .8 * size if len(big) > 1 else _SMALL, wanted, max_width / em), 1)
 
     first_size, last_size = small(first) if first else 0, small(last) if last else 0
     pull = .147 * size - .4 * (_SMALL - last_size) if last else 0     # tuck the last line under the big one
