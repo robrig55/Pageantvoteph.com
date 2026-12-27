@@ -88,10 +88,10 @@
       {% if user %}{{ navlink("/pageants", "My Pageants") }}{% endif %}
       {% if not (user and user.blocked) %}<a href="/pageants/new" class="nav-cta xl:ml-2">{{ nav.setup.title if nav.setup else "Set Up Voting" }}</a>{% endif %}
       {% if user %}
-        <a href="/users/me" class="nav-link flex items-center gap-2 {{ 'is-active' if request.url.path.startswith('/users/') }}" title="Profile">
+        {% set no_profile = user.blocked and not user.is_staff %}<{% if no_profile %}span{% else %}a href="/users/me"{% endif %} class="nav-link flex items-center gap-2 {{ 'is-active' if request.url.path.startswith('/users/') }}" title="Profile">
           {% if user.avatar_url %}<img src="{{ user.avatar_url }}" alt="" class="size-7 rounded-full object-cover">{% else %}<span class="grid size-7 place-items-center rounded-full bg-gold-100 text-gold-700 text-xs font-bold">{{ (user.first_name or user.name)[:1]|upper }}</span>{% endif %}
           <span class="{{ 'hidden xl:inline' if user.is_staff }}">{{ user.first_name or user.name }}</span>
-        </a>
+        </{{ 'span' if no_profile else 'a' }}>
       {% endif %}
       {% if user and user.is_staff %}{{ navlink("/manage/users", "Manage") }}{{ navlink("/transactions", "Transactions") }}{% endif %}
       {% if user %}
@@ -111,7 +111,7 @@
     <nav class="container-x grid gap-1 py-3 text-sm font-medium">
       <a href="/" class="rounded-lg px-3 py-2 hover:bg-white">Home</a>
       <a href="/current" class="rounded-lg px-3 py-2 hover:bg-white">Pageants</a>
-      {% if user %}<a href="/pageants" class="rounded-lg px-3 py-2 hover:bg-white">My Pageants</a><a href="/users/me" class="rounded-lg px-3 py-2 hover:bg-white">Profile</a>{% endif %}
+      {% if user %}<a href="/pageants" class="rounded-lg px-3 py-2 hover:bg-white">My Pageants</a>{% if not user.blocked or user.is_staff %}<a href="/users/me" class="rounded-lg px-3 py-2 hover:bg-white">Profile</a>{% endif %}{% endif %}
       {% if not (user and user.blocked) %}<a href="/pageants/new" class="rounded-lg px-3 py-2 hover:bg-white">{{ nav.setup.title if nav.setup else "Set Up Voting" }}</a>{% endif %}
       {% if user and user.is_staff %}<a href="/manage/users" class="rounded-lg px-3 py-2 hover:bg-white">Manage</a><a href="/transactions" class="rounded-lg px-3 py-2 hover:bg-white">Transactions</a>{% endif %}
       {% if user %}<form method="post" action="/logout">{{ csrf_field(request) }}<button class="w-full text-left rounded-lg px-3 py-2 hover:bg-white">Log out</button></form>{% endif %}

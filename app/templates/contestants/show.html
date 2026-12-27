@@ -55,7 +55,7 @@
           <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/contestants/{{ c.id }}/votes">Vote details</a>
           <button class="btn btn-ghost btn-sm" data-open="#add-votes-modal">Add votes</button>
           <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/contestants/{{ c.id }}/history">History</a>
-          {{ post_button("/pageants/%d/contestants/%d/block-voters"|format(p.id, c.id), "Block voters", request, "btn btn-danger btn-sm", "Block all non-premium voters of this contestant?") }}
+          {{ post_button("/pageants/%d/contestants/%d/block-voters"|format(p.id, c.id), "Block voters", request, "btn btn-danger btn-sm", "Block all non-premium voters of this contestant? They will not be able to vote, set up voting or open their account.") }}
         {% endif %}
         {{ post_button("/pageants/%d/contestants/%d/delete"|format(p.id, c.id), "Delete", request, "btn btn-danger btn-sm", "Delete this contestant? This can't be undone.") }}
       </div>
@@ -80,7 +80,9 @@
         <div class="mt-6">
         {% if ph == "ongoing" %}
           {% macro boost_button(cls="") %}{% if can_boost %}<button type="button" class="btn btn-gold btn-lg {{ cls }}" {% if cutoff %}disabled title="Boost voting has closed"{% else %}data-open="#boost-modal"{% endif %}>⚡ Boost</button>{% endif %}{% endmacro %}
-          {% if not p.allow_free_votes and not is_premium %}
+          {% if user and user.blocked %}
+            <p class="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-800 ring-1 ring-red-200">Your account has been blocked, so you can't vote.</p>
+          {% elif not p.allow_free_votes and not is_premium %}
             {{ boost_button("w-full") }}
           {% elif not user %}
             <div class="grid gap-3 {{ 'sm:grid-cols-2' if can_boost }}">

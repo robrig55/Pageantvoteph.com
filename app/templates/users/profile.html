@@ -43,10 +43,10 @@
     <button class="btn btn-ghost btn-sm" data-open="#give-premium-modal">Give premium</button>
     <button class="btn btn-ghost btn-sm" data-open="#merge-modal">Merge another user</button>
     <span class="ml-auto flex flex-wrap gap-2">
-      {% if u.blocked %}{{ post_button("/users/%d/unblock"|format(u.id), "Unblock", request, "btn btn-vote btn-sm", "Unblock " ~ u.name ~ "? They can vote again.") }}
-      {% else %}{{ post_button("/users/%d/block"|format(u.id), "Block", request, "btn btn-danger btn-sm", "Block " ~ u.name ~ "? They will no longer be able to vote.") }}{% endif %}
+      {% if u.blocked %}{{ post_button("/users/%d/unblock"|format(u.id), "Unblock", request, "btn btn-vote btn-sm", "Unblock " ~ u.name ~ "? They can vote, set up voting and open their account again.") }}
+      {% else %}{{ post_button("/users/%d/block"|format(u.id), "Block", request, "btn btn-danger btn-sm", "Block " ~ u.name ~ "? They will not be able to vote, set up voting or open their account.") }}{% endif %}
       {% if u.auto_block %}{{ post_button("/users/%d/disable-auto-block"|format(u.id), "Turn off auto-block", request, "btn btn-ghost btn-sm") }}
-      {% else %}{{ post_button("/users/%d/enable-auto-block"|format(u.id), "Auto-block", request, "btn btn-danger btn-sm", "Block " ~ u.name ~ " automatically after their next vote?") }}{% endif %}
+      {% else %}{{ post_button("/users/%d/enable-auto-block"|format(u.id), "Auto-block", request, "btn btn-danger btn-sm", "Block " ~ u.name ~ " automatically after their next vote? They will not be able to vote, set up voting or open their account.") }}{% endif %}
       {% if u.role.value != "admin" %}{{ post_button("/users/%d/remove"|format(u.id), "Delete account", request, "btn btn-danger btn-sm", "Delete " ~ u.name ~ "'s account? This can't be undone.") }}{% endif %}
     </span>
   </div>

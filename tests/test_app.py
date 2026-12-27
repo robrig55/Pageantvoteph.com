@@ -167,6 +167,33 @@ def test_unverified_blocked_and_auto_block(browser, db):
     assert db.get(User, auto.id).blocked is True and shadow.id not in voters
 
 
+def test_blocked_user_cannot_vote_set_up_or_open_account(browser, db):
+    """User, 2026-12-27: a blocked user can't use Set Up Voting, see their account or cast a vote."""
+    org = make_user(db, "org@example.com")
+    blk = make_user(db, "blk@example.com", blocked=True)
+    p, (ana, *_rest) = make_pageant(db, org)
+    browser.login("blk@example.com", "password123")
+    browser.get("/current")  # shows (and clears) the welcome message
+    for path in ("/users/me", f"/users/{blk.id}", f"/users/{blk.id}/account", "/users/me/edit"):
+        r = browser.get(path, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/", path
+    assert "Your account has been blocked." in browser.get("/current").text
+    home = browser.get("/current").text
+    assert 'href="/users/me"' not in home and 'href="/pageants/new"' not in home
+    assert browser.get("/pageants/new", follow_redirects=False).headers["location"] == "/pageants"
+    page = browser.get(f"/pageants/{p.id}/contestants/{ana.id}").text
+    panel = page.split('id="vote-panel"')[1][:3000]
+    assert "so you can't vote" in panel and "Cast" not in panel and ">Vote<" not in panel
+    browser.post(f"/pageants/{p.id}/contestants/{ana.id}/vote")
+    assert browser.get(f"/pageants/{p.id}/contestants/{ana.id}").text.count("so you can&#39;t vote") == 1  # toast (the panel says it too)
+    assert db.scalar(select(Vote)) is None
+    # staff can still open a blocked user's profile
+    browser.post("/logout")
+    make_user(db, "admin@example.com", role=Role.admin)
+    browser.login("admin@example.com", "password123")
+    assert browser.get(f"/users/{blk.id}", follow_redirects=False).status_code == 200
+
+
 def test_voting_closed_before_start(browser, db):
     org = make_user(db, "org@example.com")
     make_user(db, "v@example.com")

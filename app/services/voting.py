@@ -98,7 +98,9 @@ def cast_free_vote(db: Session, user: User, c: Contestant, ip: str | None, platf
         return VoteResult(False)
     if captcha_ok is False:
         return VoteResult(False, "Verification failed. Please try again.", "alert")
-    if user.blocked or store.blocked_ip(db, ip):
+    if user.blocked:  # user, 2026-12-27: say so instead of a silent block
+        return VoteResult(False, "Your account has been blocked, so you can't vote.", "alert")
+    if store.blocked_ip(db, ip):
         return VoteResult(False)  # shadow block, same as before: no message
 
     vote = Vote(contestant_id=c.id, user_id=user.id, bought=False, quantity=remaining,

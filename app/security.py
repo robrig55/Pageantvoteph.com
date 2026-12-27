@@ -88,6 +88,10 @@ class LoginRequired(Exception):
     pass
 
 
+class AccountBlocked(Exception):
+    """A blocked user opened one of their account pages (user, 2026-12-27: blocked users can't see their account)."""
+
+
 def require_user(user: User | None = Depends(current_user)) -> User:
     if not user:
         raise LoginRequired()

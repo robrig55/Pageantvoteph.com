@@ -20,7 +20,7 @@
   <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
     <p class="text-xs text-muted">Displaying {{ "organizers" if organizers else "users" }} <b>{{ "{:,}".format(first) }}&nbsp;–&nbsp;{{ "{:,}".format(first + page.items|length - 1) }}</b> of <b>{{ "{:,}".format(page.total) }}</b> in total</p>
     {% if not organizers %}
-    <form id="bulk-block" method="post" action="/manage/users/bulk-block" hx-confirm="Block the selected users?">
+    <form id="bulk-block" method="post" action="/manage/users/bulk-block" hx-confirm="Block the selected users? They will not be able to vote, set up voting or open their account.">
       {{ csrf_field(request) }}<button class="btn btn-danger btn-sm">Block selected</button>
     </form>
     {% endif %}
@@ -58,12 +58,12 @@
               {% if u.id != user.id %}
               <hr class="my-1 border-line">
               {% if u.blocked %}
-                {{ post_button(ref ~ "/unblock", "Unblock", request, "text-green-700", "Unblock " ~ u.name ~ "? They can cast votes again.") }}
+                {{ post_button(ref ~ "/unblock", "Unblock", request, "text-green-700", "Unblock " ~ u.name ~ "? They can vote, set up voting and open their account again.") }}
                 {% if u.role.value != "admin" %}{{ post_button(ref ~ "/remove", "Delete account", request, "text-red-700", "Delete " ~ u.name ~ "'s account? The data will be deleted and they can register again. This can't be undone.") }}{% endif %}
               {% else %}
-                {{ post_button(ref ~ "/block", "Block", request, "text-red-700", "Block " ~ u.name ~ "? They can no longer cast votes or create pageants.") }}
+                {{ post_button(ref ~ "/block", "Block", request, "text-red-700", "Block " ~ u.name ~ "? They will not be able to vote, set up voting or open their account.") }}
                 {% if u.auto_block %}{{ post_button(ref ~ "/disable-auto-block", "Disable auto-block", request, "text-green-700", "Turn off auto-block for " ~ u.name ~ "?") }}
-                {% else %}{{ post_button(ref ~ "/enable-auto-block", "Auto-block", request, "text-red-700", "Block " ~ u.name ~ " automatically after their next vote?") }}{% endif %}
+                {% else %}{{ post_button(ref ~ "/enable-auto-block", "Auto-block", request, "text-red-700", "Block " ~ u.name ~ " automatically after their next vote? They will not be able to vote, set up voting or open their account.") }}{% endif %}
               {% endif %}
               {% endif %}
             {% endif %}

@@ -81,7 +81,9 @@ def _new_tx(form, request: Request, db: Session, user: User | None) -> tuple[Tra
     back_url = _contestant_url(p.id, c.id if c else None)
     if not pkg:
         raise _Stop(back_url, "Please choose a package.")
-    if (user and user.blocked) or store.blocked_ip(db, request.client.host if request.client else None):
+    if user and user.blocked:
+        raise _Stop(back_url, "Your account has been blocked, so you can't vote.")
+    if store.blocked_ip(db, request.client.host if request.client else None):
         raise _Stop(back_url)
     if pkg.is_premium and not user:
         raise _Stop(f"/login?next={back_url}", "You should login to avail premium membership!")

@@ -14,7 +14,7 @@ from ..constants import WITHDRAWAL_MINIMUM
 from ..db import get_db
 from ..models import (Activity, Bonus, Contestant, Gender, Note, Pageant, PageantStatus, Role, Transaction, User,
                       UserPremium, Vote, Withdrawal, WithdrawalStatus)
-from ..security import require_user
+from ..security import AccountBlocked, require_user
 from ..services import mail, store, wallet
 from ..services import pageants as pg
 from ..web import Page, back, fmt_money, redirect, render
@@ -27,6 +27,8 @@ HIDDEN_ACTIONS = ("blocked", "unblocked", "disabled_auto_block", "enabled_auto_b
 
 
 def target_user(db: Session, user_ref: str, me: User) -> User:
+    if me.blocked and not me.is_staff:
+        raise AccountBlocked()
     if user_ref == "me":
         return me
     if not user_ref.isdigit():

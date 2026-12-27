@@ -101,7 +101,7 @@
     {% if user.is_staff %}
       <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/history">History</a>
       <a class="btn btn-ghost btn-sm" href="/pageants/{{ p.id }}/summary">Summary</a>
-      {{ post_button("/pageants/%d/block-voters"|format(p.id), "Block voters", request, "btn btn-danger btn-sm", "Block all non-premium voters of all contestants?") }}
+      {{ post_button("/pageants/%d/block-voters"|format(p.id), "Block voters", request, "btn btn-danger btn-sm", "Block all non-premium voters of all contestants? They will not be able to vote, set up voting or open their account.") }}
     {% endif %}
     </div>
     <span class="flex flex-1 justify-end gap-2">

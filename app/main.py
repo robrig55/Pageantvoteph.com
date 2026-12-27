@@ -13,7 +13,7 @@ from .config import ROOT, settings
 from .db import SessionLocal
 from .models import Content
 from .routers import account, admin, auth, commissions, errors, organizer, public, voting
-from .security import LoginRequired, current_user, verify_csrf
+from .security import AccountBlocked, LoginRequired, current_user, verify_csrf
 from .services import errorlog
 from .web import redirect, render, templates
 
@@ -94,6 +94,11 @@ async def _login_required(request: Request, exc: LoginRequired):
     if request.method != "GET":
         nxt = request.headers.get("referer", "/").split(str(request.base_url).rstrip("/"), 1)[-1] or "/"
     return redirect(f"/login?next={nxt}", request, "You need to sign in for access to this page.", "alert")
+
+
+@app.exception_handler(AccountBlocked)
+async def _account_blocked(request: Request, exc: AccountBlocked):
+    return redirect("/", request, "Your account has been blocked.", "alert")
 
 
 @app.exception_handler(HTTPException)
