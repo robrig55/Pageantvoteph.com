@@ -89,7 +89,17 @@ if (!window.__igBound) {  // pages are swapped in by htmx: bind once, look every
   window.__igBound = true;
   const el = (id) => document.getElementById(id);
   const isVideo = () => el("ig-download").form.elements.format.value === "mp4";
-  const idle = () => { el("ig-download").disabled = false; el("ig-download").textContent = "Download " + (isVideo() ? "MP4" : "JPG"); };
+  // A file finished after the browser stopped counting it as part of the click (videos take a while) is not
+  // downloaded by itself: browsers may block that as an "automatic download". The button turns into "Save" instead.
+  let saved = null;
+  const save = (f) => {
+    const a = document.createElement("a");
+    a.href = f.url; a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(f.url), 10000);
+  };
+  const forget = () => { if (saved) { URL.revokeObjectURL(saved.url); saved = null; } };
+  const idle = () => { forget(); el("ig-download").disabled = false; el("ig-download").textContent = "Download " + (isVideo() ? "MP4" : "JPG"); };
   const busy = () => el("ig-download").form.classList.contains("ig-busy");
   // Never download a picture older than the options: the button waits for the new preview.
   document.addEventListener("change", (e) => { if (e.target.form && e.target.form === el("ig-download")?.form) { idle(); el("ig-download").disabled = true; } });
@@ -98,6 +108,7 @@ if (!window.__igBound) {  // pages are swapped in by htmx: bind once, look every
   document.addEventListener("click", async (e) => {
     const btn = e.target.closest("#ig-download");
     if (!btn) return;
+    if (saved) { const f = saved; saved = null; save(f); idle(); return; }
     const form = btn.form, error = el("ig-error"), mp4 = isVideo(), w = el("ig-frame").contentWindow;
     btn.disabled = true; btn.textContent = mp4 ? "Making the video…" : "Rendering…"; error.hidden = true;
     form.classList.add("ig-busy");
@@ -110,16 +121,20 @@ if (!window.__igBound) {  // pages are swapped in by htmx: bind once, look every
         const canvas = await w.html2canvas(w.document.getElementById("board"), {width: 1080, height: 1350, scale: 1, useCORS: true, logging: false});
         blob = await new Promise((ok, no) => canvas.toBlob((b) => b ? ok(b) : no(new Error("empty image")), "image/jpeg", 0.95));
       }
-      const a = document.createElement("a"), url = URL.createObjectURL(blob);
-      a.href = url; a.download = btn.dataset.name.replace(/[\/\\:*?"<>|]+/g, "-") + (mp4 ? ".mp4" : ".jpg");
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      const f = {url: URL.createObjectURL(blob), name: btn.dataset.name.replace(/[\/\\:*?"<>|]+/g, "-") + (mp4 ? ".mp4" : ".jpg")};
+      if (navigator.userActivation && !navigator.userActivation.isActive) saved = f;
+      else save(f);
     } catch (err) {
       console.error(err);
       error.textContent = err && err.message === "unsupported" ? "This browser can’t make MP4 videos. Use the latest Chrome, Edge or Safari."
         : `The ${mp4 ? "video" : "image"} could not be made. Reload the page and try again.`;
       error.hidden = false;
-    } finally { form.classList.remove("ig-busy"); if (btn.isConnected) idle(); }
+    } finally {
+      form.classList.remove("ig-busy");
+      if (saved && btn.isConnected) { btn.disabled = false; btn.textContent = "Save " + (mp4 ? "MP4" : "JPG"); }
+      else if (btn.isConnected) idle();
+      else forget();
+    }
   });
 }
 </script>
