@@ -466,11 +466,11 @@ def contestant_history(pageant_id: int, contestant_id: int, request: Request, pa
 # ---------------------------------------------------------------- infographics
 
 @router.get("/pageants/{pageant_id:int}/infograph")
-def infograph(pageant_id: int, request: Request, category: str = "top_contestants", db: Session = Depends(get_db),
+def infograph(pageant_id: int, request: Request, category: str = "", db: Session = Depends(get_db),
               user: User = Depends(require_user)):
     p = owned_pageant(db, pageant_id, user)
-    if category not in INFOGRAPH_CATEGORIES:
-        category = "top_contestants"
+    if category not in INFOGRAPH_CATEGORIES or category == "top_contestants":  # that tab was removed (2026-12-27)
+        category = next(k for k in _available_infographs(p) if "winner" not in k)  # the first results tab
     is_winner = "winner" in category
     g = Gender.male if category in ("m_winner", "winner_new_m") else Gender.female if category in ("f_winner", "winner_new_f") else None
     default_title = {Gender.male: "MALE - WINNER OF ONLINE VOTING", Gender.female: "FEMALE - WINNER OF ONLINE VOTING"}.get(g, "WINNER OF ONLINE VOTING")
@@ -531,7 +531,7 @@ def _top9_subtitle(p: Pageant) -> str:
 def _available_infographs(p: Pageant) -> dict[str, str]:
     mf = p.category == Category.male_and_female
     keys = ["top_all_new", "top_cat_new_m", "top_cat_new_f", "top_m_contestants", "top_f_contestants"] if mf \
-        else ["top_cat_new", "top_contestants", *INFOGRAPH_MODERN]
+        else ["top_cat_new", *INFOGRAPH_MODERN]
     if pg.phase(p) == "done":
         keys = (["winner_new_m", "winner_new_f", "m_winner", "f_winner"] if mf else ["winner_new", "winner"]) + keys
     return {k: INFOGRAPH_CATEGORIES[k] for k in keys}

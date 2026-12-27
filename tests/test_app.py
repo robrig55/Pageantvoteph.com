@@ -464,6 +464,7 @@ def test_organizer_creates_pageant_and_contestant(browser, db):
     assert browser.get(f"/pageants/{p.id}/votes-inventory.csv").status_code == 200
     assert browser.get(f"/pageants/{p.id}/infograph/render?category=top_contestants").status_code == 200
     page = browser.get(f"/pageants/{p.id}/infograph").text
+    assert "Top 10 Contestants" not in page and "Top 9 Contestants" in page  # tab removed 2026-12-27 (user)
     for cat, label in (("top10_a", "Top 10 - A"), ("top10_b", "Top 10 - B"), ("top5_a", "Top 5 - A"), ("top5_b", "Top 5 - B")):
         assert label in page
         r = browser.get(f"/pageants/{p.id}/infograph/render?category={cat}&title=Custom+Title")
