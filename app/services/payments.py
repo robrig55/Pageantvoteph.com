@@ -235,6 +235,18 @@ def description(tx: Transaction) -> str:
     return f"{tx.quantity} votes for {tx.contestant.name} in {tx.pageant.name}"
 
 
+def org_pct(tx: Transaction) -> Decimal:
+    """The organizer's % of the price before fees, sent to the gateway for its ledger's Org % column.
+    Boost: the pageant's share (set by an admin). Premium: the fixed commission as a % of the package price."""
+    if tx.kind == TxKind.boost:
+        return wallet.boost_share(tx.pageant) * 100
+    db = Session.object_session(tx)
+    c = wallet.commission_for(db, tx.pageant.voting_currency) if db else None
+    if not c or not tx.price:
+        return Decimal(0)
+    return (Decimal(c.premium_commission) / Decimal(tx.price) * 100).quantize(Decimal("0.0001"))
+
+
 def _gateway_body(tx: Transaction) -> dict:
     return {
         "reference": tx.reference,
@@ -247,7 +259,10 @@ def _gateway_body(tx: Transaction) -> dict:
         "customer": {k: v for k, v in {"name": (tx.info or {}).get("payer_name") or (tx.user.name if tx.user else None),
                                        "email": tx.email}.items() if v},
         "metadata": {"kind": tx.kind.value, "pageant_id": tx.pageant_id, "contestant_id": tx.contestant_id,
-                     "quantity": tx.quantity, "package": tx.package.code},
+                     "quantity": tx.quantity, "package": tx.package.code,
+                     # price before fees, in the charged currency, and the organizer's % of it
+                     "list_price": str(tx.charge_amount - (tx.processing_fee or 0)),
+                     "org_pct": wallet.pct_str(org_pct(tx))},
     }
 
 

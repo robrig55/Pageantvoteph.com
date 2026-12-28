@@ -1104,6 +1104,9 @@ def test_paypal_smart_buttons(browser, db, fake_gateway):
     assert tx.gateway_payment_id == "pay_123" and tx.payment_method == "paypal" and tx.charge_currency == "EUR"
     created = next(b for m, path, b in fake_gateway if path == "/v1/payments")
     assert created["provider"] is None and created["currency"] == "EUR"   # no redirect order: the buttons make their own
+    # The gateway ledger's Org %: price before fees and the pageant's share (default 70%)
+    assert created["metadata"]["org_pct"] == "70"
+    assert created["metadata"]["list_price"] == str(tx.charge_amount - tx.processing_fee)
     assert ("POST", "/v1/payments/pay_123/sdk-order", {"provider": "paypal"}) in fake_gateway
 
     # Same checks as /checkout: other methods and premium-without-login are refused as JSON.
