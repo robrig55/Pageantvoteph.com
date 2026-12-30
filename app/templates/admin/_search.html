@@ -1,5 +1,9 @@
-{# Live search box for admin lists. Needs placeholder; swaps #list. Extra query params (like kind) ride along via hx-include. #}
+{# Live search box for admin lists. Needs placeholder; swaps #list. Extra query params (like kind) ride along via hx-include.
+   While a search runs, htmx puts .htmx-request on the input, which shows the spinner next to it and dims the list (see app.css). #}
+<span class="relative inline-block w-full sm:w-80">
 <input type="search" name="q" value="{{ q }}" placeholder="{{ placeholder }}" autocomplete="off"
-       class="input w-full rounded-full sm:w-80"
+       class="input admin-search w-full rounded-full pr-10"
        hx-get="{{ request.url.path }}" hx-trigger="input changed delay:300ms, search" hx-target="#list" hx-select="#list"
        hx-swap="outerHTML" hx-push-url="true" {% if include %}hx-include="{{ include }}"{% endif %}>
+<span class="admin-search-spin pointer-events-none absolute right-3.5 top-1/2 -mt-2 size-4 animate-spin rounded-full border-2 border-gold-200 border-t-gold-600" role="status" aria-label="Searching"></span>
+</span>

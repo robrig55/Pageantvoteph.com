@@ -38,6 +38,9 @@
   [hx-indicator], .htmx-indicator { @apply opacity-0 transition-opacity; }
   .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { @apply opacity-100; }
   .htmx-request.btn, .htmx-request .btn-submit { @apply opacity-70 pointer-events-none; }
+  .admin-search-spin { @apply opacity-0 transition-opacity; }
+  .admin-search.htmx-request + .admin-search-spin { @apply opacity-100; }
+  body:has(.admin-search.htmx-request) #list { @apply opacity-50 transition-opacity; }
   dialog::backdrop { background: rgb(12 11 10 / 0.6); backdrop-filter: blur(4px); }
 }
 
