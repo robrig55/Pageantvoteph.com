@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.db import utcnow
-from app.models import (Contestant, DepositRequest, Package, Pageant, PageantStatus, PromoVoting, Role, Transaction,
+from app.models import (OAuthAccount, Contestant, DepositRequest, Package, Pageant, PageantStatus, PromoVoting, Role, Transaction,
                         TxStatus, User, UserPremium, Vote, WalletLog, Withdrawal, WithdrawalStatus, Category, Gender)
 from app.security import hash_password
 from app.services import fx, payments, wallet
@@ -740,6 +740,30 @@ def test_staff_pages_render(browser, db):
     browser.post("/logout")
     browser.login("org@example.com", "password123")
     assert browser.get("/manage/users").status_code == 403
+
+
+def test_staff_see_how_users_log_in(browser, db):
+    make_user(db, "admin@example.com", role=Role.admin)
+    fb, both = make_user(db, "fb@example.com"), make_user(db, "both@example.com")
+    db.add_all([OAuthAccount(user_id=fb.id, provider="facebook", uid="1"),
+                OAuthAccount(user_id=both.id, provider="facebook", uid="2"),
+                OAuthAccount(user_id=both.id, provider="google", uid="3")])
+    both.info = {"vote_details_at": "x", "login": "google"}
+    tw = make_user(db, "tw@example.com")
+    db.add(OAuthAccount(user_id=tw.id, provider="twitter", uid="4"))
+    db.commit()
+    assert fb.login_methods == ["facebook"]                # has a password too, like every legacy user
+    assert both.login_methods == ["google", "facebook"]    # last used first
+    browser.login("fb@example.com", "password123")
+    assert "Last logged in with" not in browser.get(f"/users/{fb.id}").text    # staff only
+    db.expire_all()
+    assert fb.login_methods == ["email", "facebook"]
+    browser.post("/logout")
+    browser.login("admin@example.com", "password123")
+    page = browser.get("/manage/users").text
+    assert "Last logged in with Gmail" in page and "Logs in with Facebook" in page and "Last logged in with email" in page
+    assert "Logs in with Twitter" in page and "social/twitter.svg" in page
+    assert "Last logged in with Gmail" in browser.get(f"/users/{both.id}").text
 
 
 def test_simulate_and_merge(browser, db):

@@ -55,11 +55,13 @@ def check_code(user: User, purpose: str, code: str) -> bool:
 
 # ---------------------------------------------------------------- sessions
 
-def login(request: Request, user: User) -> None:
+def login(request: Request, user: User, method: str = "email") -> None:
+    """method: "email", "google" or "facebook"; staff see it next to the user's name."""
     request.session.clear()
     request.session["uid"] = user.id
     request.session["csrf"] = secrets.token_urlsafe(24)
     user.last_login_at = utcnow()
+    user.info = {**(user.info or {}), "login": method}
 
 
 def logout(request: Request) -> None:

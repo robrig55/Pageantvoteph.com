@@ -1,5 +1,5 @@
 {% extends "admin/_layout.html" %}
-{% from "_macros.html" import pagination, post_button, empty %}
+{% from "_macros.html" import pagination, post_button, empty, login_icons %}
 {% block title %}{{ "Organizers" if organizers else "Users" }} · Back office{% endblock %}
 {# Column header that sorts like the legacy sort_link: first click ascending, second descending. Keeps q, resets page. #}
 {% macro sort_th(key, label, cls="") %}
@@ -70,7 +70,7 @@
           </div>
         </details>
       </td>
-      <td><a href="{{ ref }}{{ as_ }}" class="font-medium hover:underline">{{ u.name }}</a></td>
+      <td><a href="{{ ref }}{{ as_ }}" class="font-medium hover:underline">{{ u.name }}</a> <span class="inline-flex gap-1 align-middle">{{ login_icons(u) }}</span></td>
       <td class="text-xs text-muted">{{ u.email or "-" }}</td>
       <td class="text-xs text-muted">{{ u.location or u.country or "" }}</td>
       <td class="text-center tabular-nums">{{ "{:,}".format(u.votes_count) }}</td>

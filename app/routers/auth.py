@@ -60,9 +60,10 @@ def apply_block_list(db: Session, user: User, fb_uid: str | None = None) -> None
         store.log(db, user.id, user, "blocked")
 
 
-def _finish_login(request: Request, db: Session, user: User, message: str | None = None):
+def _finish_login(request: Request, db: Session, user: User, message: str | None = None,
+                  method: str = "email"):
     nxt = safe_next(request.session.get("next"))
-    login(request, user)
+    login(request, user, method)
     db.commit()
     return redirect(nxt, request, message or f"Welcome {user.name}!")
 
@@ -241,7 +242,7 @@ async def oauth_callback(provider: str, request: Request, db: Session = Depends(
         user.email = email
         user.email_verified = True
     apply_block_list(db, user, fb_uid=str(uid) if provider == "facebook" else None)
-    return _finish_login(request, db, user)
+    return _finish_login(request, db, user, method=provider)
 
 
 # ---------------------------------------------------------------- email verification

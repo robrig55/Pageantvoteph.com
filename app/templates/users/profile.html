@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pagination, activity_row, post_button, notes_panel, status_badge, modal, empty %}
+{% from "_macros.html" import pagination, activity_row, post_button, notes_panel, status_badge, modal, empty, login_icons %}
 {% block title %}{{ u.name }} · {{ settings.app_name }}{% endblock %}
 {% block content %}
 {% set base = "/users/" ~ ref %}
@@ -17,10 +17,11 @@
     <div class="min-w-0 grow">
       <h1 class="text-3xl font-semibold">{{ u.name }}</h1>
       <p class="mt-1 text-sm text-muted">{{ u.email or "No email" }}{% if u.mobile_no %} · {{ u.mobile_no }}{% endif %}{% if u.age() %} · {{ u.age() }} years old{% endif %}{% if u.country %} · {{ u.country }}{% endif %}</p>
-      <div class="mt-2 flex flex-wrap gap-1.5">
+      <div class="mt-2 flex flex-wrap items-center gap-1.5">
         {% if u.email_verified %}<span class="badge badge-green">Email verified</span>
         {% else %}<a href="/verify-email{{ '?e=' ~ u.email|urlencode if u.id == me.id and u.email }}" class="badge badge-red">Email not verified</a>{% endif %}
         {% if me.is_staff %}
+          {{ login_icons(u) }}
           {% if u.role.value != "user" %}<span class="badge badge-gold">{{ u.role.value|title }}</span>{% endif %}
           {% if u.blocked %}<span class="badge badge-red">Blocked</span>{% endif %}
           {% if u.auto_block %}<span class="badge badge-amber">Auto-block on</span>{% endif %}

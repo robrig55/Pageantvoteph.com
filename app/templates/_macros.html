@@ -174,3 +174,9 @@
 {% macro footer_clock(p=None) -%}
 <a href="{{ '/pageants/%d/clock' % p.id if p else '/clock' }}" data-clock="{{ pg.zone(p).key }}" class="tabular-nums">🕒 <span data-clock-hm>--:--</span>:<span data-clock-s>--</span> <span data-clock-ap></span> · {{ pg.tz_label(p) }}</a>
 {%- endmacro %}
+
+{# Staff only: small icon(s) for how a user logs in, the one used last first (User.login_methods). #}
+{% macro login_icons(u) -%}
+{% set last = (u.info or {}).get("login") %}
+{% for m in u.login_methods %}{% set label = {"google": "Gmail", "facebook": "Facebook", "twitter": "Twitter", "email": "email"}.get(m, m) %}{% set tip = ("Last logged in with " if m == last else "Logs in with ") ~ label %}<img src="/static/img/social/{{ {"google": "google", "facebook": "facebook", "twitter": "twitter"}.get(m, "email") }}.svg" alt="{{ tip }}" title="{{ tip }}" width="16" height="16" class="inline-block shrink-0" style="width:16px;height:16px">{% endfor %}
+{%- endmacro %}

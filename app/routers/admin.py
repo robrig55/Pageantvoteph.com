@@ -75,7 +75,7 @@ USER_SORTS = {
 def manage_users(request: Request, page: int = 1, q: str = "", sort: str = "", db: Session = Depends(get_db),
                  me: User = Depends(require_staff)):
     organizers = request.url.path.endswith("organizers")
-    stmt = select(User).where(User.removed.is_(False))
+    stmt = select(User).where(User.removed.is_(False)).options(selectinload(User.oauth_accounts))
     if organizers:
         stmt = stmt.where(User.pageants_count > 0)
     if q:

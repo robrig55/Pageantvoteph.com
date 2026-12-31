@@ -151,6 +151,18 @@ class User(Timestamps, Base):
             return [Role.user, Role.admin, Role.superadmin]
         return [Role.user, Role.admin] if self.is_staff else []
 
+    @property
+    def login_methods(self) -> list[str]:
+        """How this user signs in ("google", "facebook", "twitter", "email"), the one used last first. Shown to staff.
+
+        info["login"] is the method of the last login, recorded since 2026-12-31. Before that we only know the
+        linked accounts. A password alone doesn't mean "email" when an account is linked: every legacy user has one."""
+        last = (self.info or {}).get("login")
+        found = sorted({a.provider for a in self.oauth_accounts})
+        if last == "email" or (not found and self.password_hash):
+            found.append("email")
+        return sorted(found, key=lambda m: m != last)
+
     def age(self) -> int | None:
         if not self.birth_date:
             return None
