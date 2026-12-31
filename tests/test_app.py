@@ -1021,6 +1021,52 @@ def test_account_share_pct_staff_only_with_history(browser, db):
     assert ">62.5%<" in browser.get(f"/users/{org.id}/account").text
 
 
+def test_account_sponsorship(browser, db):
+    """Staff add sponsorship money in the % popup: it goes to the organizer's balance, never into the pageant's
+    boost profit, and can be removed; organizers see it but can't add it."""
+    from app.constants import CURRENCY_SYMBOL, SITE_CURRENCY
+    from app.models import Activity, Bonus
+    org = make_user(db, "org@example.com")
+    make_user(db, "boss@example.com", role=Role.admin)
+    p, _ = make_pageant(db, org, currency=SITE_CURRENCY)
+    url = f"/users/{org.id}/account/{p.id}/sponsorship"
+
+    browser.login("org@example.com", "password123")
+    assert browser.post(url, {"amount": "100"}).status_code == 404
+    browser.post("/logout")
+
+    browser.login("boss@example.com", "password123")
+    popup = browser.get(f"/users/{org.id}/account/{p.id}/share").text
+    assert f'action="{url}"' in popup and f"Amount ({SITE_CURRENCY})" in popup
+    for amount in ("", "0", "-5", "abc", "1.234", "NaN"):
+        browser.post(url, {"amount": amount})
+    db.expire_all()
+    assert not db.scalars(select(Bonus)).all()
+
+    assert browser.post(url, {"amount": "5,000.50"}).status_code == 303
+    browser.post(url, {"amount": "100"})
+    db.expire_all()
+    p = db.get(Pageant, p.id)
+    assert wallet.balance(db, org.id) == wallet.wallet_amount(db, org.id) == Decimal("5100.50")
+    assert wallet.summary(db, p)["total_profit"] == 0
+    popup = browser.get(f"/users/{org.id}/account/{p.id}/share").text
+    assert "Sponsorship added" in popup and f"{CURRENCY_SYMBOL}5,000.50" in popup
+
+    browser.post("/logout")
+    browser.login("org@example.com", "password123")
+    page = browser.get(f"/users/{org.id}/account").text
+    assert f"+ {SITE_CURRENCY} 5,100.50 sponsorship" in page and "/bonuses/" not in page
+    browser.post("/logout")
+
+    browser.login("boss@example.com", "password123")
+    b = db.scalar(select(Bonus).where(Bonus.amount == 100))
+    browser.post(f"/users/{org.id}/bonuses/{b.id}/remove")
+    db.expire_all()
+    assert wallet.balance(db, org.id) == Decimal("5000.50")
+    assert db.scalar(select(Activity).where(Activity.action == "removed_sponsorship")).resource_id == p.id
+    assert "Sponsorship removed" in browser.get(f"/users/{org.id}/account/{p.id}/share").text
+
+
 # ------------------------------------------------------------------ Facebook page link + like prompt
 
 def test_facebook_page_url_normalizes_pasted_links():

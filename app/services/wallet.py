@@ -68,12 +68,32 @@ def total_profit(db: Session, user_id: int) -> Decimal:
     return sum((summary(db, p)["total_profit"] for p in pageants), ZERO)
 
 
+def add_sponsorship(db: Session, p: Pageant, amount: Decimal, by_user_id: int) -> Bonus:
+    """Sponsorship money for the pageant's organizer, in the site's currency: a Bonus tied to the pageant, so it
+    counts in the balance and is removed like any bonus. Kept out of summary()."""
+    from . import store
+    b = Bonus(user_id=p.user_id, pageant_id=p.id, amount=amount, notes=f"Sponsorship: {p.name}")
+    db.add(b)
+    db.flush()
+    ledger_add(db, p.user_id, amount, b.notes, b)
+    store.log(db, by_user_id, p, "sponsorship", new={"amount": str(amount)})
+    return b
+
+
+def sponsorships(db: Session, pageant_ids: list[int]) -> dict[int, Decimal]:
+    """Sponsorship total per pageant."""
+    return {pid: Decimal(total) for pid, total in db.execute(
+        select(Bonus.pageant_id, func.sum(Bonus.amount)).where(Bonus.pageant_id.in_(pageant_ids)).group_by(Bonus.pageant_id))}
+
+
 def remove_bonus(db: Session, b: Bonus, by_user_id: int | None) -> None:
     """Take back bonus credits: drop the Bonus and its wallet log, and record it as an Activity on the user."""
     from . import store
     from ..models import User
     store.log(db, by_user_id, db.get(User, b.user_id), "removed_bonus",
               old={"bonus_id": b.id, "amount": str(b.amount), "notes": b.notes, "given_at": b.created_at.isoformat()})
+    if b.pageant_id:  # also in the history of the pageant's % popup
+        store.log(db, by_user_id, db.get(Pageant, b.pageant_id), "removed_sponsorship", old={"amount": str(b.amount)})
     ledger_undo(db, b)
     db.delete(b)
 

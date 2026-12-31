@@ -435,6 +435,9 @@ class Bonus(Timestamps, Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     amount: Mapped[Decimal] = mapped_column(Money)
     notes: Mapped[str | None] = mapped_column(Text)
+    # Set = sponsorship money for that pageant (added in the Account tab's % popup); empty = a plain bonus.
+    pageant_id: Mapped[int | None] = mapped_column(ForeignKey("pageants.id"), index=True)
+    pageant: Mapped[Pageant | None] = relationship()
 
 
 class Withdrawal(Timestamps, Base):

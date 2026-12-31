@@ -97,7 +97,7 @@
     {% elif tab == "account" %}
       <div class="grid gap-4 sm:grid-cols-3">
         <div class="stat bg-ink text-white ring-ink"><p class="stat-label text-white/60">Current balance</p><p class="stat-value text-gold-300">{{ balance|money(symbol=True) }}</p></div>
-        <div class="stat"><p class="stat-label">Bonus received</p><p class="stat-value">{{ total_bonus|money(symbol=True) }}</p></div>
+        <div class="stat"><p class="stat-label">Bonus &amp; sponsorship</p><p class="stat-value">{{ total_bonus|money(symbol=True) }}</p></div>
         <div class="stat"><p class="stat-label">Withdrawn</p><p class="stat-value">{{ total_withdrawn|money(symbol=True) }}</p></div>
       </div>
 
@@ -137,7 +137,7 @@
             <td class="text-center tabular-nums">{{ s.boost_votes_profit|money }}<button type="button" hx-get="{{ durl }}boosts" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ "{:,}".format(s.boost_votes) }} votes</button></td>
             <td class="text-center tabular-nums">{{ s.reg_premium_profit|money }}<button type="button" hx-get="{{ durl }}premium" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ s.reg_premium }} users</button></td>
             <td class="text-center tabular-nums">0.00<button type="button" hx-get="{{ durl }}free-premium" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ s.free_premium }} users</button></td>
-            <td class="text-center">{% if me.is_staff %}<button type="button" hx-get="{{ durl }}share" hx-target="#account-detail" hx-swap="innerHTML" title="Change % / see history" class="rounded-full border border-gold-300 bg-gold-50 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-gold-700 hover:bg-gold-100">{{ s.share_pct }}%</button>{% else %}<span class="font-semibold tabular-nums">{{ s.share_pct }}%</span>{% endif %}
+            <td class="text-center">{% if me.is_staff %}<button type="button" hx-get="{{ durl }}share" hx-target="#account-detail" hx-swap="innerHTML" title="Change % / add sponsorship / see history" class="rounded-full border border-gold-300 bg-gold-50 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-gold-700 hover:bg-gold-100">{{ s.share_pct }}%</button>{% else %}<span class="font-semibold tabular-nums">{{ s.share_pct }}%</span>{% endif %}
               {# pv1.live Pageant List reports (ph-<id>-pv/org.html; behind the pv1.live login). Admins only (user, 2026-12-08). #}
               {% if me.role.value == "admin" %}{% set rurl = "https://pv1.live/pageantlist/reports/ph-" ~ p.id ~ "-" %}
               <div class="mt-1 flex justify-center gap-2 text-xs font-medium">
@@ -145,6 +145,7 @@
                 <a hx-boost="false" href="{{ rurl }}org.html" target="_blank" rel="noopener" class="text-gold-700 hover:underline" title="Organizer report (pv1.live)">Org</a>
               </div>{% endif %}</td>
             <td class="whitespace-nowrap text-center"><b class="tabular-nums">{{ s.total_profit|money(p.voting_currency) }}</b>
+              {% if p.id in sponsorships %}<div class="text-xs tabular-nums text-muted">+ {{ sponsorships[p.id]|money(p.voting_currency) }} sponsorship</div>{% endif %}
               {% if me.is_staff %}<div class="mt-1">{{ post_button("/pageants/%d/%s"|format(p.id, "disable-profit" if p.enabled_profit else "enable-profit"), "Exclude" if p.enabled_profit else "Include", request, "text-xs font-medium " ~ ("text-red-600" if p.enabled_profit else "text-emerald-600") ~ " hover:underline") }}</div>{% endif %}</td>
           </tr>
           {% else %}<tr><td colspan="7" class="py-8 text-center text-muted">No pageants match.</td></tr>{% endfor %}
@@ -163,10 +164,10 @@
           </ul>
         </div>
         <div class="card overflow-hidden">
-          <h3 class="border-b border-line px-5 py-3 font-sans text-sm font-semibold">Bonuses</h3>
+          <h3 class="border-b border-line px-5 py-3 font-sans text-sm font-semibold">Bonuses &amp; sponsorships</h3>
           <ul class="divide-y divide-line text-sm">
-            {% for b in bonuses %}<li class="flex justify-between gap-3 px-5 py-3"><span><span class="text-xs text-muted">{{ b.created_at|dt }}</span>{% if b.notes %} · {{ b.notes }}{% endif %}</span><span class="flex shrink-0 items-center gap-2"><b class="tabular-nums">{{ b.amount|money(symbol=True) }}</b>{% if me.is_staff %}{{ post_button("/users/%d/bonuses/%d/remove"|format(u.id, b.id), "Remove", request, "btn btn-ghost btn-sm text-red-700", "Remove this bonus of " ~ (b.amount|money(symbol=True)) ~ " from " ~ u.name ~ "? Their balance goes down by that amount.") }}{% endif %}</span></li>
-            {% else %}<li class="px-5 py-6 text-center text-muted">No bonuses.</li>{% endfor %}
+            {% for b in bonuses %}<li class="flex justify-between gap-3 px-5 py-3"><span><span class="text-xs text-muted">{{ b.created_at|dt }}</span>{% if b.notes %} · {{ b.notes }}{% endif %}</span><span class="flex shrink-0 items-center gap-2"><b class="tabular-nums">{{ b.amount|money(symbol=True) }}</b>{% if me.is_staff %}{{ post_button("/users/%d/bonuses/%d/remove"|format(u.id, b.id), "Remove", request, "btn btn-ghost btn-sm text-red-700", "Remove this " ~ ("sponsorship" if b.pageant_id else "bonus") ~ " of " ~ (b.amount|money(symbol=True)) ~ " from " ~ u.name ~ "? Their balance goes down by that amount.") }}{% endif %}</span></li>
+            {% else %}<li class="px-5 py-6 text-center text-muted">No bonuses or sponsorships.</li>{% endfor %}
           </ul>
         </div>
       </div>

@@ -10,7 +10,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..config import settings
-from ..constants import WITHDRAWAL_MINIMUM
+from ..constants import SITE_CURRENCY, WITHDRAWAL_MINIMUM
 from ..db import get_db
 from ..models import (Activity, Bonus, Contestant, Gender, Note, Pageant, PageantStatus, Role, Transaction, User,
                       UserPremium, Vote, Withdrawal, WithdrawalStatus)
@@ -130,6 +130,7 @@ def user_account(user_ref: str, request: Request, page: int = 1, q: str = "", db
     return render(request, "users/profile.html", {
         **_ctx(request, db, u, me, "account"), "page": pages, "rows": rows, "q": q,
         "total_pageants": db.scalar(select(func.count(Pageant.id)).where(Pageant.user_id == u.id)) or 0,
+        "sponsorships": wallet.sponsorships(db, [p.id for p in pages.items]),
         "bonuses": db.scalars(select(Bonus).where(Bonus.user_id == u.id).order_by(Bonus.created_at)).all(),
         "withdrawals": db.scalars(select(Withdrawal).where(Withdrawal.user_id == u.id).order_by(Withdrawal.created_at)).all(),
         "total_bonus": wallet.total_bonus(db, u.id), "total_withdrawn": wallet.total_withdrawn(db, u.id),
@@ -189,8 +190,9 @@ def account_detail(user_ref: str, pageant_id: int, kind: str, request: Request, 
 
 # Account % column (same as Vantle): staff set the organizer's share of a pageant's boost earnings; every
 # change (and the Exclude/Include toggle) is an Activity on the pageant, listed newest first in the popup.
-SHARE_ACTIONS = ("share_pct", "disable_profit", "enable_profit")
+SHARE_ACTIONS = ("share_pct", "sponsorship", "removed_sponsorship", "disable_profit", "enable_profit")
 PCT_RE = re.compile(r"\d{1,3}(\.\d{1,2})?")
+AMOUNT_RE = re.compile(r"\d{1,10}(\.\d{1,2})?")
 
 
 def _staff_pageant(db: Session, user_ref: str, pageant_id: int, me: User) -> tuple[User, Pageant]:
@@ -213,6 +215,9 @@ def share_popup(user_ref: str, pageant_id: int, request: Request, db: Session = 
     ref = "me" if u.id == me.id else str(u.id)
     return render(request, "users/_account_detail.html", {"p": p, "kind": "share", "history": history,
                                                          "pct": wallet.pct_str(p.share_pct),
+                                                         "currency": SITE_CURRENCY,
+                                                         "sponsorships": db.scalars(select(Bonus).where(
+                                                             Bonus.pageant_id == p.id).order_by(Bonus.id)).all(),
                                                          "action": f"/users/{ref}/account/{p.id}/share"})
 
 
@@ -230,6 +235,20 @@ async def set_share(user_ref: str, pageant_id: int, request: Request, db: Sessio
         store.log(db, me.id, p, "share_pct", {"share_pct": f"{old}%"}, {"share_pct": f"{new}%"})
         db.commit()
     return redirect(url, request, f'Organizer share for "{p.name}" is now {new}%.')
+
+
+@router.post("/users/{user_ref}/account/{pageant_id:int}/sponsorship")
+async def add_sponsorship(user_ref: str, pageant_id: int, request: Request, db: Session = Depends(get_db),
+                          me: User = Depends(require_user)):
+    """Staff give the organizer sponsorship money for this pageant, in the site's currency (the % popup's second form)."""
+    u, p = _staff_pageant(db, user_ref, pageant_id, me)
+    url = back(request, f"/users/{'me' if u.id == me.id else u.id}/account")
+    raw = str((await request.form()).get("amount", "")).replace(",", "").strip()
+    if not AMOUNT_RE.fullmatch(raw) or Decimal(raw) <= 0:
+        return redirect(url, request, "Enter a sponsorship amount above 0 (up to 2 decimals).", "alert")
+    b = wallet.add_sponsorship(db, p, Decimal(raw), me.id)
+    db.commit()
+    return redirect(url, request, f'You have added {fmt_money(b.amount, symbol=True)} of sponsorship for "{p.name}" to {u.name}.')
 
 
 @router.get("/users/{user_ref}/history")

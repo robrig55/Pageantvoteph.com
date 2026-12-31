@@ -133,11 +133,11 @@ def remove_bonus(user_id: int, bonus_id: int, request: Request, db: Session = De
     b = db.get(Bonus, bonus_id)
     if not b or b.user_id != user_id:
         raise HTTPException(404)
-    amount = b.amount
+    amount, what = b.amount, "sponsorship" if b.pageant_id else "bonus credits"
     wallet.remove_bonus(db, b, me.id)
     db.commit()
     return redirect(back(request, f"/users/{user_id}/account"), request,
-                    f"You have removed {fmt_money(amount, symbol=True)} of bonus credits.")
+                    f"You have removed {fmt_money(amount, symbol=True)} of {what}.")
 
 
 @router.post("/users/{user_id:int}/{action}")
