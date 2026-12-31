@@ -21,8 +21,8 @@ def _enum(e):
 
 class Role(str, enum.Enum):
     user = "user"
-    vip = "vip"
     admin = "admin"
+    superadmin = "superadmin"
 
 
 class PageantStatus(str, enum.Enum):
@@ -133,8 +133,23 @@ class User(Timestamps, Base):
 
     @property
     def is_staff(self) -> bool:
-        """Legacy `admin?`: VIPs and admins share the back-office powers."""
-        return self.role in (Role.admin, Role.vip)
+        """Admins and superadmins share the back-office powers."""
+        return self.role in (Role.admin, Role.superadmin)
+
+    @property
+    def is_superadmin(self) -> bool:
+        return self.role == Role.superadmin
+
+    def can_manage(self, other: "User") -> bool:
+        """Staff can edit and act on any account, except that only a superadmin can touch a superadmin."""
+        return self.is_staff and (self.is_superadmin or not other.is_superadmin)
+
+    @property
+    def grantable_roles(self) -> list[Role]:
+        """Roles this person can give to someone else."""
+        if self.is_superadmin:
+            return [Role.user, Role.admin, Role.superadmin]
+        return [Role.user, Role.admin] if self.is_staff else []
 
     def age(self) -> int | None:
         if not self.birth_date:

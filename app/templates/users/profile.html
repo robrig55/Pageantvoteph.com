@@ -4,6 +4,7 @@
 {% block content %}
 {% set base = "/users/" ~ ref %}
 {% set staff_view = me.is_staff and u.id != me.id %}
+{% set can_edit = u.id == me.id or me.can_manage(u) %}{# only superadmins can change a superadmin #}
 {# Account tab: wider page, and pageant names on one line on desktop (user, 2026-12-14). #}
 {% if tab == "account" %}<style>.acct-wide{max-width:96rem}@media (min-width:1024px){.acct-name{white-space:nowrap}}</style>{% endif %}
 <div class="container-x py-10 {{ 'acct-wide' if tab == 'account' }}">
@@ -30,12 +31,12 @@
       </div>
     </div>
     <div class="flex flex-wrap gap-2">
-      <a class="btn btn-ghost btn-sm" href="{{ base }}/edit">Edit {{ "user" if staff_view else "profile" }}</a>
+      {% if can_edit %}<a class="btn btn-ghost btn-sm" href="{{ base }}/edit">Edit {{ "user" if staff_view else "profile" }}</a>{% endif %}
       {% if u.profile_url %}<a hx-boost="false" class="btn btn-ghost btn-sm" href="{{ u.profile_url }}" target="_blank" rel="noopener">Facebook</a>{% endif %}
     </div>
   </div>
 
-  {% if staff_view and not u.removed and not u.disabled %}
+  {% if staff_view and can_edit and not u.removed and not u.disabled %}
   <div class="card mt-6 flex flex-wrap items-center gap-2 px-4 py-3">
     <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-muted">Staff</span>
     {{ post_button("/users/%d/simulate"|format(u.id), "Use this account", request, "btn btn-ghost btn-sm", "Act as " ~ u.name ~ "? Everything you do will be done as them.") }}
@@ -47,7 +48,7 @@
       {% else %}{{ post_button("/users/%d/block"|format(u.id), "Block", request, "btn btn-danger btn-sm", "Block " ~ u.name ~ "? They will not be able to vote, set up voting or open their account.") }}{% endif %}
       {% if u.auto_block %}{{ post_button("/users/%d/disable-auto-block"|format(u.id), "Turn off auto-block", request, "btn btn-ghost btn-sm") }}
       {% else %}{{ post_button("/users/%d/enable-auto-block"|format(u.id), "Auto-block", request, "btn btn-danger btn-sm", "Block " ~ u.name ~ " automatically after their next vote? They will not be able to vote, set up voting or open their account.") }}{% endif %}
-      {% if u.role.value != "admin" %}{{ post_button("/users/%d/remove"|format(u.id), "Delete account", request, "btn btn-danger btn-sm", "Delete " ~ u.name ~ "'s account? This can't be undone.") }}{% endif %}
+      {% if not u.is_staff %}{{ post_button("/users/%d/remove"|format(u.id), "Delete account", request, "btn btn-danger btn-sm", "Delete " ~ u.name ~ "'s account? This can't be undone.") }}{% endif %}
     </span>
   </div>
   {% endif %}
@@ -104,7 +105,7 @@
       <div class="card card-pad mt-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div><h2 class="font-sans text-base font-semibold">Payout settings</h2><p class="text-xs text-muted">Earnings are paid to this PayPal address.</p></div>
-          {% if can_withdraw and not u.disabled %}<button class="btn btn-gold btn-sm" data-open="#withdraw-modal">Request withdrawal</button>{% endif %}
+          {% if can_withdraw and can_edit and not u.disabled %}<button class="btn btn-gold btn-sm" data-open="#withdraw-modal">Request withdrawal</button>{% endif %}
         </div>
         <form method="post" action="{{ base }}/edit" class="mt-4 flex flex-wrap gap-2">
           {{ csrf_field(request) }}
@@ -113,7 +114,7 @@
           <input type="hidden" name="gender" value="{{ u.gender.value if u.gender else '' }}"><input type="hidden" name="birth_date" value="{{ u.birth_date or '' }}">
           <input type="hidden" name="email" value="{{ u.email or '' }}">{% if u.email_verified %}<input type="hidden" name="email_verified" value="1">{% endif %}<input type="hidden" name="role" value="{{ u.role.value }}">
           <input class="input max-w-sm grow" type="email" name="paypal_email" value="{{ u.paypal_email or '' }}" placeholder="you@paypal.com">
-          <button class="btn btn-primary">Save</button>
+          {% if can_edit %}<button class="btn btn-primary">Save</button>{% endif %}
         </form>
         <p class="mt-2 text-xs text-red-700">Double-check this address: payouts sent to a wrong PayPal email can't be redone.</p>
       </div>
@@ -139,7 +140,7 @@
             <td class="text-center tabular-nums">0.00<button type="button" hx-get="{{ durl }}free-premium" hx-target="#account-detail" hx-swap="innerHTML" class="mx-auto block text-xs text-gold-700 underline decoration-dotted underline-offset-2 hover:text-ink">{{ s.free_premium }} users</button></td>
             <td class="text-center">{% if me.is_staff %}<button type="button" hx-get="{{ durl }}share" hx-target="#account-detail" hx-swap="innerHTML" title="Change % / add sponsorship / see history" class="rounded-full border border-gold-300 bg-gold-50 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-gold-700 hover:bg-gold-100">{{ s.share_pct }}%</button>{% else %}<span class="font-semibold tabular-nums">{{ s.share_pct }}%</span>{% endif %}
               {# pv1.live Pageant List reports (ph-<id>-pv/org.html; behind the pv1.live login). Admins only (user, 2026-12-08). #}
-              {% if me.role.value == "admin" %}{% set rurl = "https://pv1.live/pageantlist/reports/ph-" ~ p.id ~ "-" %}
+              {% if me.is_staff %}{% set rurl = "https://pv1.live/pageantlist/reports/ph-" ~ p.id ~ "-" %}
               <div class="mt-1 flex justify-center gap-2 text-xs font-medium">
                 <a hx-boost="false" href="{{ rurl }}pv.html" target="_blank" rel="noopener" class="text-gold-700 hover:underline" title="PV report (pv1.live)">PV</a>
                 <a hx-boost="false" href="{{ rurl }}org.html" target="_blank" rel="noopener" class="text-gold-700 hover:underline" title="Organizer report (pv1.live)">Org</a>

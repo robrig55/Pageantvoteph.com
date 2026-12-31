@@ -156,7 +156,7 @@ def block_voters(db: Session, by: User, contestant_ids: list[int], resource) -> 
                                                       Vote.user_id.is_not(None), Vote.added_by_id.is_(None)).distinct()).all()
     count = 0
     for u in db.scalars(select(User).where(User.id.in_(voter_ids), User.blocked.is_(False))).all():
-        if u.role in (Role.admin, Role.vip) or premium_anywhere(db, u):
+        if u.is_staff or premium_anywhere(db, u):
             continue
         u.blocked = True
         store.log(db, u.id, u, "blocked")

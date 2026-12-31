@@ -32,10 +32,12 @@ def _search_users(stmt, q: str):
 
 
 def _keyword_filter(stmt, q: str):
-    """Legacy shortcuts: typing admin/user/premium/email/votes/pageants filters instead of searching."""
+    """Legacy shortcuts: typing superadmin/admin/user/premium/email/votes/pageants filters instead of searching."""
     k = q.lower().strip()
     if k == "admin":
         return stmt.where(User.role == Role.admin), True
+    if k == "superadmin":
+        return stmt.where(User.role == Role.superadmin), True
     if k == "user":
         return stmt.where(User.role == Role.user), True
     if k == "premium":
@@ -124,6 +126,7 @@ def manage_pageants(request: Request, page: int = 1, q: str = "", db: Session = 
 
 USER_ACTIONS = {"block", "unblock", "enable-auto-block", "disable-auto-block", "remove", "disable", "bonus", "merge",
                 "give-premium", "simulate"}
+SUPERADMIN_ONLY = "Only a superadmin can make changes to a superadmin's account."
 
 
 @router.post("/users/{user_id:int}/bonuses/{bonus_id:int}/remove")
@@ -133,6 +136,8 @@ def remove_bonus(user_id: int, bonus_id: int, request: Request, db: Session = De
     b = db.get(Bonus, bonus_id)
     if not b or b.user_id != user_id:
         raise HTTPException(404)
+    if not me.can_manage(db.get(User, user_id)):
+        return redirect(back(request, f"/users/{user_id}/account"), request, SUPERADMIN_ONLY, "alert")
     amount, what = b.amount, "sponsorship" if b.pageant_id else "bonus credits"
     wallet.remove_bonus(db, b, me.id)
     db.commit()
@@ -150,6 +155,8 @@ async def user_action(user_id: int, action: str, request: Request, db: Session =
         raise HTTPException(404)
     form = await request.form()
     url = back(request, f"/users/{u.id}")
+    if not me.can_manage(u):
+        return redirect(url, request, SUPERADMIN_ONLY, "alert")
     if action == "block":
         u.blocked, u.auto_block = True, False
         store.log(db, me.id, u, "blocked")
@@ -166,8 +173,8 @@ async def user_action(user_id: int, action: str, request: Request, db: Session =
         store.log(db, me.id, u, "enabled_auto_block" if u.auto_block else "disabled_auto_block")
         msg = f"You have {'enabled' if u.auto_block else 'disabled'} auto-block for {u.name}."
     elif action == "remove":
-        if u.role == Role.admin:
-            return redirect(url, request, "You cannot delete an admin account.", "alert")
+        if u.is_staff:
+            return redirect(url, request, "You cannot delete an admin account. Change the role to User first.", "alert")
         name = u.name
         u.removed_info = {"email": u.email, "name": name, "first_name": u.first_name, "last_name": u.last_name,
                           "auths": [{"provider": a.provider, "uid": a.uid} for a in u.oauth_accounts]}
@@ -206,8 +213,6 @@ async def user_action(user_id: int, action: str, request: Request, db: Session =
         store.log(db, me.id, u, "given_premium", new={"pageant": p.name, "days": int(days)})
         msg = "You have successfully assigned a premium."
     else:  # simulate
-        if u.role == Role.admin and me.role != Role.admin:
-            return redirect(url, request, "Authentication failed!", "alert")
         request.session["simulate"] = u.id
         store.log(db, me.id, u, "simulated")
         db.commit()
@@ -223,6 +228,8 @@ def _merge(request: Request, db: Session, me: User, u: User, user_url: str):
     other = db.get(User, int(ref)) if ref.isdigit() else None
     if not other or other.id == u.id:
         return redirect(url, request, f"Failed to merge users. Invalid User URL: {user_url}", "alert")
+    if not me.can_manage(other):  # merging moves their sign-ins to this account
+        return redirect(url, request, SUPERADMIN_ONLY, "alert")
     if other.merged and other.merged_to_id and other.merged_to_id != u.id:
         return redirect(url, request, "Failed to merge users. The selected user is already merged to another user.", "alert")
     moves = [(Pageant, Pageant.user_id), (Vote, Vote.user_id), (Transaction, Transaction.user_id),
@@ -614,19 +621,13 @@ HOME_MODELS = {"home-banners": (HomeCarouselItem, "banner", "Homepage Banners"),
 # ---------------------------------------------------------------- site health (admins only, same page as pageantvote.com/manage/health)
 # Registered before /manage/{section}, which would otherwise catch /manage/health.
 
-def _require_admin(me: User = Depends(require_staff)) -> User:
-    if me.role != Role.admin:
-        raise HTTPException(403, "Admins only")
-    return me
-
-
 @router.get("/manage/health")
-def site_health(request: Request, me: User = Depends(_require_admin)):
+def site_health(request: Request, me: User = Depends(require_staff)):
     return render(request, "admin/health.html")
 
 
 @router.get("/manage/health.json")
-def site_health_json(db: Session = Depends(get_db), me: User = Depends(_require_admin)):
+def site_health_json(db: Session = Depends(get_db), me: User = Depends(require_staff)):
     return JSONResponse(health.snapshot(db), headers={"Cache-Control": "no-store"})
 
 

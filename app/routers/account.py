@@ -23,6 +23,7 @@ from .public import countries
 
 router = APIRouter()
 
+SUPERADMIN_ONLY = "Only a superadmin can make changes to a superadmin's account."
 HIDDEN_ACTIONS = ("blocked", "unblocked", "disabled_auto_block", "enabled_auto_block", "triggered_auto_block")
 
 
@@ -243,6 +244,8 @@ async def add_sponsorship(user_ref: str, pageant_id: int, request: Request, db: 
     """Staff give the organizer sponsorship money for this pageant, in the site's currency (the % popup's second form)."""
     u, p = _staff_pageant(db, user_ref, pageant_id, me)
     url = back(request, f"/users/{'me' if u.id == me.id else u.id}/account")
+    if not me.can_manage(u):
+        return redirect(url, request, SUPERADMIN_ONLY, "alert")
     raw = str((await request.form()).get("amount", "")).replace(",", "").strip()
     if not AMOUNT_RE.fullmatch(raw) or Decimal(raw) <= 0:
         return redirect(url, request, "Enter a sponsorship amount above 0 (up to 2 decimals).", "alert")
@@ -266,12 +269,16 @@ def user_history(user_ref: str, request: Request, page: int = 1, db: Session = D
 @router.get("/users/{user_ref}/edit")
 def edit_user(user_ref: str, request: Request, db: Session = Depends(get_db), me: User = Depends(require_user)):
     u = target_user(db, user_ref, me)
+    if u.id != me.id and not me.can_manage(u):
+        return redirect(f"/users/{u.id}", request, SUPERADMIN_ONLY, "alert")
     return render(request, "users/edit.html", {"u": u, "me": me, "ref": user_ref, "countries": countries(), "f": {}})
 
 
 @router.post("/users/{user_ref}/edit")
 async def update_user(user_ref: str, request: Request, db: Session = Depends(get_db), me: User = Depends(require_user)):
     u = target_user(db, user_ref, me)
+    if u.id != me.id and not me.can_manage(u):
+        return redirect(f"/users/{u.id}", request, SUPERADMIN_ONLY, "alert")
     form = await request.form()
     f = {k: str(form.get(k, "")).strip() for k in ("first_name", "last_name", "gender", "birth_date", "country",
                                                     "location", "paypal_email", "email", "role")}
@@ -300,8 +307,10 @@ async def update_user(user_ref: str, request: Request, db: Session = Depends(get
             fields["email_verified"] = form.get("email_verified") == "1"
         else:
             fields["email_verified"] = form.get("email_verified") == "1"
-        if me.role == Role.admin and f["role"] in [r.value for r in Role]:
+        if f["role"] in [r.value for r in me.grantable_roles]:
             fields["role"] = Role(f["role"])
+        elif f["role"]:
+            errors.append("You can't give that role.")
     if errors:
         return render(request, "users/edit.html", {"u": u, "me": me, "ref": user_ref, "countries": countries(),
                                                    "f": f, "errors": errors}, 400)
@@ -315,6 +324,8 @@ async def update_user(user_ref: str, request: Request, db: Session = Depends(get
 @router.post("/users/{user_ref}/withdraw")
 async def withdraw(user_ref: str, request: Request, db: Session = Depends(get_db), me: User = Depends(require_user)):
     u = target_user(db, user_ref, me)
+    if u.id != me.id and not me.can_manage(u):
+        return redirect(f"/users/{u.id}", request, SUPERADMIN_ONLY, "alert")
     form = await request.form()
     url = f"/users/{user_ref}/account"
     raw = str(form.get("amount", "")).strip()

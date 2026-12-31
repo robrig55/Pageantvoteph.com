@@ -11,7 +11,7 @@
 {% block admin %}
 <div class="flex flex-wrap items-end justify-between gap-4">
   <div><h1 class="text-3xl font-semibold">{{ "Organizers" if organizers else "Users" }}</h1>
-    <p class="mt-1 text-xs text-muted">Search by name, email, location or mobile number, or type a filter: admin, user, premium, email, votes, pageants, blocked.</p></div>
+    <p class="mt-1 text-xs text-muted">Search by name, email, location or mobile number, or type a filter: superadmin, admin, user, premium, email, votes, pageants, blocked.</p></div>
   {% with placeholder="Search users", include=None %}{% include "admin/_search.html" %}{% endwith %}
 </div>
 <div id="list" class="mt-6">
@@ -52,14 +52,14 @@
             <a href="{{ ref }}/pageants{{ as_ }}">Pageants</a>
             <a href="{{ ref }}/premium{{ as_ }}">Premium</a>
             <a href="{{ ref }}/account{{ as_ }}">Account</a>
-            {% if u.id != user.id %}{{ post_button(ref ~ "/simulate", "Simulate", request, "", "Act as " ~ u.name ~ "? You will be using this user's account. Proceed with caution.") }}{% endif %}
-            {% if not u.removed and not u.disabled %}
+            {% if u.id != user.id and user.can_manage(u) %}{{ post_button(ref ~ "/simulate", "Simulate", request, "", "Act as " ~ u.name ~ "? You will be using this user's account. Proceed with caution.") }}{% endif %}
+            {% if not u.removed and not u.disabled and user.can_manage(u) %}
               <a href="{{ ref }}/edit">Edit user</a>
               {% if u.id != user.id %}
               <hr class="my-1 border-line">
               {% if u.blocked %}
                 {{ post_button(ref ~ "/unblock", "Unblock", request, "text-green-700", "Unblock " ~ u.name ~ "? They can vote, set up voting and open their account again.") }}
-                {% if u.role.value != "admin" %}{{ post_button(ref ~ "/remove", "Delete account", request, "text-red-700", "Delete " ~ u.name ~ "'s account? The data will be deleted and they can register again. This can't be undone.") }}{% endif %}
+                {% if not u.is_staff %}{{ post_button(ref ~ "/remove", "Delete account", request, "text-red-700", "Delete " ~ u.name ~ "'s account? The data will be deleted and they can register again. This can't be undone.") }}{% endif %}
               {% else %}
                 {{ post_button(ref ~ "/block", "Block", request, "text-red-700", "Block " ~ u.name ~ "? They will not be able to vote, set up voting or open their account.") }}
                 {% if u.auto_block %}{{ post_button(ref ~ "/disable-auto-block", "Disable auto-block", request, "text-green-700", "Turn off auto-block for " ~ u.name ~ "?") }}

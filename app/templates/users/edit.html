@@ -23,7 +23,7 @@
       <h2 class="font-sans text-base font-semibold">Staff settings</h2>
       <div><label class="label">Email</label><input class="input" type="email" name="email" value="{{ f.email if f else (u.email or '') }}"></div>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="check" name="email_verified" value="1" {% if u.email_verified %}checked{% endif %}> Email verified</label>
-      {% if me.role.value == "admin" %}<div><label class="label">Role</label><select class="input w-48" name="role">{% for r in ["user", "vip", "admin"] %}<option {% if u.role.value == r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>{% endif %}
+      <div><label class="label">Role</label><select class="input w-48" name="role">{% for r in me.grantable_roles %}<option value="{{ r.value }}" {% if (f.role if f else u.role.value) == r.value %}selected{% endif %}>{{ r.value|title }}</option>{% endfor %}</select></div>
     </section>
     {% else %}
     <p class="text-sm text-muted">Email: <b class="text-ink">{{ u.email or "none" }}</b> · <a href="/verify-email?e=" class="font-medium text-gold-600 hover:underline">Change email</a></p>

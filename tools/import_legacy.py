@@ -141,7 +141,7 @@ def stage2(conn: psycopg.Connection) -> None:
               left(coalesce(nullif(first_name, ''), split_part(coalesce(name, ''), ' ', 1)), 80),
               left(coalesce(nullif(last_name, ''), nullif(substr(coalesce(name, ''), length(split_part(coalesce(name, ''), ' ', 1)) + 2), ''), ''), 80),
               CASE WHEN auth ~ '^\\$2[aby]\\$' THEN left(auth, 100) END,
-              CASE role WHEN '2' THEN 'admin' WHEN '1' THEN 'vip' ELSE 'user' END,
+              CASE WHEN role IN ('1', '2') THEN 'admin' ELSE 'user' END,
               CASE gender WHEN '1' THEN 'male' END,
               CASE WHEN birth_date ~ '^[12][0-9]{{3}}-' AND birth_date NOT LIKE '%-00%' THEN birth_date::date END,
               left(country, 80), left(location, 160), left(mobile_no, 40), avatar, url, left(paypal_email, 254),

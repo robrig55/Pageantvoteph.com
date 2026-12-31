@@ -70,8 +70,14 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User | None
     cached = getattr(request.state, "user", False)
     if cached is not False:
         return cached
-    uid = request.session.get("simulate") or request.session.get("uid")
+    uid, sim = request.session.get("uid"), request.session.get("simulate")
     user = db.get(User, uid) if uid else None
+    if sim:
+        target = db.get(User, sim)
+        if user and target and user.can_manage(target):
+            user = target
+        else:  # demoted, or the account became a superadmin meanwhile: back to their own account
+            request.session.pop("simulate", None)
     if user and (user.disabled or user.removed):
         user = None
     request.state.user = user

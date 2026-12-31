@@ -1200,9 +1200,9 @@ def test_site_health_admins_only(browser, db, monkeypatch):
     from app.services import health
     monkeypatch.setattr(health, "outside", lambda: [{"name": "new.pageantvoteph.com", "ok": True, "code": 200, "ms": 12}])
     health._cache.clear()
-    make_user(db, "vip@example.com", role=Role.vip)
+    make_user(db, "member@example.com")
     make_user(db, "admin@example.com", role=Role.admin)
-    browser.login("vip@example.com", "password123")
+    browser.login("member@example.com", "password123")
     assert "Site Health" not in browser.get("/manage/users").text
     assert browser.get("/manage/health").status_code == 403
     assert browser.get("/manage/health.json").status_code == 403

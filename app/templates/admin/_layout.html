@@ -4,7 +4,7 @@
    the active tab. Money pages (opened from "Transactions" in the main menu) get their own row of tabs. #}
 {% set manage_tabs = [("/manage/users", "Users"), ("/manage/organizers", "Organizers"), ("/manage/pageants", "Pageants"),
                       ("/manage/contents", "Contents"), ("/manage/home-banners", "Home Banners"), ("/manage/home-cards", "Home Cards"),
-                      ("/manage/settings", "Settings")] + ([("/manage/health", "Site Health")] if user and user.role == "admin" else []) %}
+                      ("/manage/settings", "Settings"), ("/manage/health", "Site Health")] %}
 {% set money_tabs = [("/transactions", "Transactions"), ("/vote-requests", "Vote Requests"), ("/withdrawals", "Withdrawals"), ("/premiums", "Premiums")] %}
 {% set path = request.url.path %}
 {% set ns = namespace(tabs=manage_tabs) %}
